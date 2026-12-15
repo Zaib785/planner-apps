@@ -1,0 +1,32 @@
+{
+  "name": "Home Reset Planner \u2014 Cleaning Routines",
+  "short_name": "Home Reset",
+  "description": "Room routines, deep clean plan and focus timer. Works offline after first open; your data stays in your browser.",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#EAF6F1",
+  "theme_color": "#0B4F46",
+  "lang": "en",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
