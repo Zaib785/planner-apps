@@ -1,13 +1,13 @@
 {
-  "name": "Budget Planner \u2014 Debt Payoff & Savings",
+  "name": "Budget Planner — Debt Payoff & Savings",
   "short_name": "Budget Planner",
   "description": "Budget, debt payoff, bills, savings goals and spending envelopes. Works offline after first open; your data stays in your browser.",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#1A211D",
-  "theme_color": "#1A211D",
+  "background_color": "#F2F7FA",
+  "theme_color": "#F2F7FA",
   "lang": "en",
   "icons": [
     {

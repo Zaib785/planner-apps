@@ -1,6 +1,6 @@
 // Budget Planner — offline service worker (PWA)
 // Bump CACHE_NAME whenever index.html or icons change, so buyers get the update.
-const CACHE_NAME = 'budget-planner-v2-pwa-v1';
+const CACHE_NAME = 'budget-planner-v2-pwa-v2';
 const APP_SHELL = [
   './',
   './index.html',
