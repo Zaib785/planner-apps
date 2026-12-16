@@ -1,0 +1,2922 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#F2F7FA">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Haushaltsbuch">
+<title>Haushaltsbuch App</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Display:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: light;
+    --sage: #0B7285;
+    --sage-bright: #0A4D68;
+    --sage-deep: #0A4D68;
+    --bg: #F2F7FA;
+    --surface: #FFFFFF;
+    --surface-raised: #EAF2F7;
+    --surface-hover: #DCEBF3;
+    --ink: #0F2B3D;
+    --ink-soft: #4A6474;
+    --line: #D3E2EC;
+    --input-border: #A9C2D4;
+    --danger: #D64541;
+    --gold: #147A9E;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.5;
+  }
+  .num, h1, h2, h3 { font-family: "Noto Serif Display", Georgia, "Times New Roman", serif; }
+
+  /* --- App shell: sidebar + main --- */
+  .app { display: flex; min-height: 100vh; }
+  .sidebar {
+    width: 230px; flex: 0 0 230px; background: linear-gradient(180deg, #E3F0F7 0%, #F2F7FA 100%); border-right: 1px solid var(--line);
+    padding: 20px 14px; position: sticky; top: 0; height: 100vh; overflow-y: auto;
+  }
+  .brand { font-family: "Noto Serif Display", Georgia, serif; font-size: 1.45rem; color: var(--sage-bright); font-weight: 700; padding: 2px 10px 0; }
+  .brand-sub { color: var(--ink-soft); font-size: 0.85rem; padding: 0 10px 16px; }
+  .sidebar nav { display: flex; flex-direction: column; gap: 2px; }
+  .nav-btn {
+    display: block; width: 100%; text-align: left; background: transparent; border: none; border-left: 3px solid transparent;
+    color: var(--ink-soft); font: inherit; font-size: 0.98rem; padding: 9px 10px; border-radius: 0 8px 8px 0; cursor: pointer;
+  }
+  .nav-btn:hover { background: var(--surface-raised); color: var(--ink); }
+  .nav-btn.active { background: #D9EDF5; color: var(--sage-bright); border-left-color: var(--sage); font-weight: 700; }
+  .side-foot { margin-top: 20px; padding: 12px 10px 0; border-top: 1px solid var(--line); color: var(--ink-soft); font-size: 0.85rem; }
+  .side-foot p { margin: 0 0 8px; }
+
+  .main { flex: 1; min-width: 0; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 20px 20px 60px; }
+
+  header.top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+  header.top h1 { margin: 0; font-size: 2rem; color: var(--sage-bright); }
+  header.top p { margin: 4px 0 0; color: var(--ink-soft); max-width: 560px; }
+  .top-actions { display: flex; gap: 8px; }
+
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  .btn {
+    background: var(--sage); color: #FFFFFF; border: none; border-radius: 8px;
+    padding: 9px 16px; font-size: 0.95rem; cursor: pointer;
+  }
+  .btn:hover { background: var(--sage-bright); }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+  .btn.ghost { background: transparent; color: var(--sage-bright); border: 1px solid var(--sage); }
+  .btn.ghost:hover { background: var(--surface-raised); }
+  .btn.danger { background: transparent; color: var(--danger); border: 1px solid var(--danger); }
+  .btn.danger:hover { background: #FDE8E4; }
+  .btn.small { padding: 6px 12px; font-size: 0.88rem; }
+  .btn.gold { background: var(--gold); color: #FFFFFF; }
+  .btn.gold:hover { background: #1B8AAA; }
+
+  .banner {
+    display: none; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    background: #FFF3D6; border: 1px solid #E8A020; border-radius: 10px;
+    padding: 10px 14px; margin: 14px 0;
+  }
+  .banner p { margin: 0; }
+
+  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 16px 0; }
+  .cards.two { grid-template-columns: repeat(2, 1fr); }
+  .cards.three { grid-template-columns: repeat(3, 1fr); }
+  .card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+    padding: 16px; box-shadow: 0 2px 8px rgba(120, 90, 20, 0.10);
+  }
+  .card .label { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); }
+  .card .big { font-size: 1.7rem; font-weight: 700; color: var(--sage-bright); margin-top: 4px; }
+  .card .sub { font-size: 0.9rem; color: var(--ink-soft); margin-top: 2px; }
+  .card.hero .big { font-size: 2.6rem; }
+
+  section { margin-top: 24px; }
+  h2 { font-size: 1.35rem; color: var(--sage-bright); margin: 0 0 4px; }
+  .section-note { color: var(--ink-soft); margin: 0 0 12px; font-size: 0.95rem; }
+
+  /* --- Today waterfall --- */
+  .waterfall { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .wf-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%;
+    padding: 12px 16px; background: transparent; border: none; border-bottom: 1px solid var(--line);
+    color: var(--ink); font: inherit; text-align: left; cursor: pointer;
+  }
+  .wf-row:last-child { border-bottom: none; }
+  button.wf-row:hover { background: var(--surface-raised); }
+  .wf-row .wf-label { font-weight: 600; }
+  .wf-row .wf-hint { color: var(--ink-soft); font-size: 0.88rem; }
+  .wf-row .wf-amt { font-weight: 700; white-space: nowrap; }
+  .wf-row.total { background: #D9EDF5; }
+  .wf-row.total .wf-amt { color: var(--sage-bright); font-size: 1.25rem; }
+  .wf-row .neg { color: var(--danger); }
+
+  .plan-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .plan {
+    background: var(--surface); border: 2px solid var(--line); border-radius: 12px;
+    padding: 16px; cursor: pointer; text-align: left; font-family: inherit; color: inherit; width: 100%;
+  }
+  .plan:hover { border-color: var(--sage); }
+  .plan.selected { border-color: var(--sage); background: #D9EDF5; }
+  .plan h3 { margin: 0 0 2px; font-size: 1.15rem; color: var(--sage-bright); }
+  .plan .plan-desc { font-size: 0.9rem; color: var(--ink-soft); margin: 0 0 8px; }
+  .plan .plan-num { font-size: 1.4rem; font-weight: 700; }
+  .plan .plan-sub { font-size: 0.9rem; color: var(--ink-soft); }
+  .same-note {
+    display: none; margin-top: 10px; background: #D9EDF5; border-radius: 8px;
+    padding: 8px 12px; font-size: 0.92rem; color: var(--sage-bright);
+  }
+
+  .extra-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+  .extra-row label { font-weight: 600; }
+  .stepper { display: flex; align-items: center; gap: 6px; }
+  .stepper button {
+    width: 38px; height: 38px; border-radius: 8px; border: 1px solid var(--sage);
+    background: var(--surface-raised); color: var(--sage-bright); font-size: 1.1rem; cursor: pointer;
+  }
+  .stepper button:hover { background: var(--surface-hover); }
+  .stepper input { width: 110px; text-align: center; }
+
+  input, select {
+    font: inherit; padding: 9px 10px; border: 1px solid var(--input-border); border-radius: 8px;
+    background: var(--surface-raised); color: var(--ink); width: 100%;
+  }
+  input:focus, select:focus { outline: 2px solid var(--sage); outline-offset: 0; border-color: var(--sage); }
+  input::placeholder { color: var(--ink-soft); }
+  form label { display: block; font-size: 0.9rem; font-weight: 600; margin-bottom: 10px; }
+  form label input, form label select { margin-top: 4px; font-weight: 400; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  .form-actions { display: flex; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1.2fr; gap: 16px; align-items: start; }
+
+  .debt-card, .row-card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+    padding: 14px 16px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(120, 90, 20, 0.10);
+  }
+  .debt-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .debt-name { font-weight: 700; font-size: 1.1rem; }
+  .debt-balance { font-size: 1.35rem; font-weight: 700; color: var(--sage-bright); white-space: nowrap; }
+  .badge {
+    display: inline-block; background: #D9EDF5; color: var(--sage-bright);
+    border-radius: 20px; padding: 2px 10px; font-size: 0.78rem; margin-top: 4px;
+  }
+  .badge.gold { background: #FFF0D2; color: #9A6700; }
+  .badge.done { background: #D9EDF5; color: var(--sage-bright); }
+  .debt-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.9rem; color: var(--ink-soft); margin-top: 8px; }
+  .progress { height: 8px; background: var(--line); border-radius: 6px; margin-top: 10px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--sage); border-radius: 6px; }
+  .progress-fill.gold { background: var(--gold); }
+  .debt-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .edit-form { margin-top: 12px; border-top: 1px dashed var(--line); padding-top: 12px; }
+  .empty { color: var(--ink-soft); }
+
+  .phase {
+    background: var(--surface); border: 1px solid var(--line); border-left: 5px solid var(--sage);
+    border-radius: 8px; padding: 10px 14px; margin-bottom: 8px;
+  }
+  .muted { color: var(--ink-soft); }
+
+  .table-scroll { overflow-x: auto; }
+  table.schedule { border-collapse: collapse; width: 100%; background: var(--surface); border-radius: 12px; overflow: hidden; }
+  table.schedule th, table.schedule td {
+    border-bottom: 1px solid var(--line); padding: 8px 10px; text-align: right; font-size: 0.9rem; white-space: nowrap;
+  }
+  table.schedule th:first-child, table.schedule td:first-child { text-align: left; }
+  table.schedule th { background: var(--sage-deep); color: #fff; font-weight: 600; }
+  table.schedule tr:last-child td { border-bottom: none; }
+  .cleared-note { color: var(--sage-bright); font-weight: 600; text-align: left; }
+
+  .history-item {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+    padding: 10px 14px; margin-bottom: 8px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+  .history-actions { display: flex; gap: 8px; }
+
+  /* --- Tool cards --- */
+  .tool-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .tool {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px;
+  }
+  .tool h3 { margin: 0 0 4px; font-size: 1.1rem; color: var(--sage-bright); }
+  .tool p { margin: 0 0 10px; font-size: 0.92rem; color: var(--ink-soft); }
+  .tool-result {
+    display: none; margin-top: 12px; background: #D9EDF5; border-radius: 8px; padding: 10px 12px;
+    font-size: 0.95rem; line-height: 1.6;
+  }
+  .tool-result.show { display: block; }
+  .tool-result .big-line { font-size: 1.15rem; font-weight: 700; color: var(--sage-bright); }
+
+  /* --- Milestones --- */
+  .milestone {
+    display: flex; gap: 14px; align-items: flex-start;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+    padding: 14px 16px; margin-bottom: 10px;
+  }
+  .milestone .dot {
+    flex: 0 0 34px; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--sage);
+    display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--sage-bright);
+  }
+  .milestone.reached { border-color: var(--sage); }
+  .milestone.reached .dot { background: var(--sage); color: #FFFFFF; }
+  .milestone .m-title { font-weight: 700; font-size: 1.05rem; }
+  .milestone .m-detail { color: var(--ink-soft); font-size: 0.92rem; }
+  .milestone .m-date { margin-left: auto; white-space: nowrap; color: var(--gold); font-weight: 600; }
+
+  .warning {
+    display: none; background: #FDECEA; border: 1px solid #E58A7D; color: #8F2D22;
+    border-radius: 10px; padding: 10px 14px; margin-top: 14px;
+  }
+  .note-box {
+    background: var(--surface-raised); border: 1px solid var(--line); border-radius: 10px;
+    padding: 10px 14px; margin-top: 12px; font-size: 0.92rem; color: var(--ink-soft);
+  }
+
+  .setting-row {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+    padding: 16px; margin-bottom: 12px;
+  }
+  .setting-row h3 { margin: 0 0 4px; font-size: 1.1rem; color: var(--sage-bright); }
+  .setting-row p { margin: 0 0 10px; font-size: 0.92rem; color: var(--ink-soft); }
+  .radio-row { display: flex; gap: 16px; flex-wrap: wrap; }
+  .radio-row label { display: flex; align-items: center; gap: 6px; font-weight: 400; margin: 0; }
+  .radio-row input { width: auto; }
+
+  footer { margin-top: 36px; color: var(--ink-soft); font-size: 0.88rem; border-top: 1px solid var(--line); padding-top: 14px; }
+
+  #toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px);
+    background: #0F2B3D; color: #F2F7FA; border: 1px solid var(--line); padding: 12px 18px; border-radius: 10px;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s;
+    max-width: 90vw; z-index: 10; box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+  }
+  #toast.show { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0); }
+  .toast-undo {
+    background: var(--gold); color: #3A2A00; border: none; border-radius: 6px;
+    padding: 4px 12px; margin-left: 10px; cursor: pointer; font: inherit;
+  }
+
+  @media (max-width: 860px) {
+    .app { flex-direction: column; }
+    .sidebar { width: auto; flex: none; position: static; height: auto; padding: 12px 12px 8px; border-right: none; border-bottom: 1px solid var(--line); }
+    .sidebar nav { flex-direction: row; overflow-x: auto; gap: 4px; padding-bottom: 4px; }
+    .nav-btn { width: auto; white-space: nowrap; border-left: none; border-bottom: 3px solid transparent; border-radius: 8px 8px 0 0; }
+    .nav-btn.active { border-bottom-color: var(--sage); }
+    .brand-sub { padding-bottom: 8px; }
+    .side-foot { display: none; }
+    .cards { grid-template-columns: 1fr 1fr; }
+    .cards.two, .cards.three { grid-template-columns: 1fr 1fr; }
+    .plan-compare, .two-col, .tool-grid { grid-template-columns: 1fr; }
+    header.top h1 { font-size: 1.6rem; }
+    .card .big { font-size: 1.4rem; }
+    .card.hero .big { font-size: 2rem; }
+  }
+
+  /* --- Light theme colourful accents --- */
+  .cards .card { border-top: 4px solid var(--sage); }
+  .cards .card:nth-child(4n+1) { border-top-color: #1971C2; }
+  .cards .card:nth-child(4n+2) { border-top-color: #15AABF; }
+  .cards .card:nth-child(4n+3) { border-top-color: #0CA678; }
+  .cards .card:nth-child(4n+4) { border-top-color: #4DABF7; }
+  .progress-fill { background: linear-gradient(90deg, #0B7285, #15AABF); }
+  .progress-fill.gold { background: linear-gradient(90deg, #1971C2, #4DABF7); }
+  .phase { border-left-color: #15AABF; }
+  .brand { color: #0A4D68; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <aside class="sidebar">
+    <div class="brand">Haushaltsbuch</div>
+    <div class="brand-sub">Dein Geld. Ein klarer Plan.</div>
+    <nav id="main-nav">
+      <button class="nav-btn active" data-screen="today" type="button">Heute</button>
+      <button class="nav-btn" data-screen="planner" type="button">Schulden</button>
+      <button class="nav-btn" data-screen="bills" type="button">Fixkosten</button>
+      <button class="nav-btn" data-screen="income" type="button">Einnahmen</button>
+      <button class="nav-btn" data-screen="goals" type="button">Sparziele</button>
+      <button class="nav-btn" data-screen="payoff" type="button">Tilgungsplan</button>
+      <button class="nav-btn" data-screen="payments" type="button">Zahlungen</button>
+      <button class="nav-btn" data-screen="envelopes" type="button">Budgets</button>
+      <button class="nav-btn" data-screen="milestones" type="button">Meilensteine</button>
+      <button class="nav-btn" data-screen="settings" type="button">Einstellungen</button>
+    </nav>
+    <div class="side-foot">
+      <p>Nur auf diesem Gerät gespeichert. Kein Konto, nichts wird irgendwohin gesendet.</p>
+      <p>Schuldenfrei ab: <strong id="side-date" style="color:var(--sage-bright)">—</strong></p>
+    </div>
+  </aside>
+
+  <main class="main">
+  <div class="wrap">
+
+    <header class="top">
+      <div>
+        <h1 id="screen-title">Heute</h1>
+        <p id="screen-sub">Was du sicher ausgeben kannst, was fällig ist und wo dein Geld gerade steht.</p>
+      </div>
+      <div class="top-actions">
+        <button class="btn ghost" id="undo-btn" disabled>Rückgängig</button>
+        <button class="btn ghost" id="fresh-btn">Neu starten</button>
+      </div>
+    </header>
+
+    <div class="banner" id="sample-banner">
+      <p><strong>Beispieldaten.</strong> Diese Zahlen sind Beispiele, damit du siehst, wie der Planer funktioniert. Trage deine eigenen ein oder lösche sie und starte neu.</p>
+      <button class="btn small" id="fresh-btn-2">Neu starten — Beispieldaten löschen</button>
+    </div>
+
+    <!-- ============ TODAY ============ -->
+    <section class="screen active" id="screen-today">
+      <div class="card hero">
+        <div class="label">Sicher übrig in diesem Monat</div>
+        <div class="big num" id="t-safe">$0</div>
+        <div class="sub" id="t-safe-sub"></div>
+      </div>
+      <div class="warning" id="t-warning" style="display:none"></div>
+      <section>
+        <h2>Wohin dein Geld geht</h2>
+        <p class="section-note">Tippe auf eine Zeile, um diesen Teil deines Plans zu öffnen.</p>
+        <div class="waterfall" id="t-waterfall"></div>
+      </section>
+      <div class="cards three">
+        <div class="card">
+          <div class="label">Schulden gesamt</div>
+          <div class="big num" id="t-owed">$0</div>
+          <div class="sub">Über alle deine Schulden</div>
+        </div>
+        <div class="card">
+          <div class="label">Schuldenfrei bis</div>
+          <div class="big num" id="t-date">—</div>
+          <div class="sub">Wenn du dem Plan folgst</div>
+        </div>
+        <div class="card">
+          <div class="label">Nächste fällige Zahlung</div>
+          <div class="big num" id="t-next-bill" style="font-size:1.25rem">—</div>
+          <div class="sub" id="t-next-bill-sub"></div>
+        </div>
+      </div>
+      <section>
+        <h2>Dieser Monat auf einen Blick</h2>
+        <div id="t-glance"></div>
+      </section>
+    </section>
+
+    <!-- ============ PLANNER (V1 debt screen) ============ -->
+    <section class="screen" id="screen-planner">
+      <div class="cards">
+        <div class="card">
+          <div class="label">Schulden gesamt</div>
+          <div class="big num" id="sum-owed">$0</div>
+          <div class="sub">Über alle deine Schulden</div>
+        </div>
+        <div class="card">
+          <div class="label">Noch zu zahlende Zinsen</div>
+          <div class="big num" id="sum-interest">—</div>
+          <div class="sub">Nach deinem gewählten Plan</div>
+        </div>
+        <div class="card">
+          <div class="label">Schuldenfrei bis</div>
+          <div class="big num" id="sum-date">—</div>
+          <div class="sub">Wenn du dem Plan folgst</div>
+        </div>
+        <div class="card">
+          <div class="label">Nächste Schuld weg</div>
+          <div class="big num" id="sum-next" style="font-size:1.25rem">—</div>
+          <div class="sub" id="sum-next-sub"></div>
+        </div>
+      </div>
+
+      <section class="two-col">
+        <div>
+          <h2>Schuld hinzufügen</h2>
+          <p class="section-note">Nimm den Betrag aus deiner letzten Abrechnung.</p>
+          <form id="add-debt-form">
+            <label>Name
+              <input type="text" id="f-name" placeholder="z. B. Kundenkarte" required>
+            </label>
+            <div class="form-grid">
+              <label>Art
+                <select id="f-type">
+                  <option value="card">Kreditkarte</option>
+                  <option value="loan">Kredit</option>
+                  <option value="other">Sonstige</option>
+                </select>
+              </label>
+              <label>Fällig am (Tag, optional)
+                <input type="number" id="f-due" min="1" max="31" placeholder="z. B. 15">
+              </label>
+              <label>Betrag (€)
+                <input type="number" id="f-balance" min="0" step="0.01" placeholder="0.00" required>
+              </label>
+              <label>Zinssatz (% pro Jahr)
+                <input type="number" id="f-apr" min="0" step="0.01" placeholder="z. B. 19,99" required>
+              </label>
+            </div>
+            <label>Monatliche Rate (€)
+              <input type="number" id="f-payment" min="0" step="0.01" placeholder="0.00" required>
+            </label>
+            <div class="form-actions">
+              <button class="btn" type="submit">Diese Schuld hinzufügen</button>
+            </div>
+          </form>
+        </div>
+        <div>
+          <h2>Deine Schulden</h2>
+          <p class="section-note">Die Daten zum Abbezahlen kommen aus deinem gewählten Plan.</p>
+          <div id="debt-list"></div>
+        </div>
+      </section>
+
+      <section class="two-col">
+        <div>
+          <h2>Zahlung erfassen</h2>
+          <p class="section-note">Erfasse eine Zahlung, sobald du sie leistest — der Betrag sinkt sofort.</p>
+          <form id="pay-form">
+            <label>Schuld
+              <select id="pay-debt"></select>
+            </label>
+            <div class="form-grid">
+              <label>Betrag (€)
+                <input type="number" id="pay-amount" min="0.01" step="0.01" placeholder="0.00" required>
+              </label>
+              <label>Datum
+                <input type="date" id="pay-date" required>
+              </label>
+            </div>
+            <label>Notiz (optional)
+              <input type="text" id="pay-note" placeholder="z. B. Extra aus Steuerrückzahlung">
+            </label>
+            <div class="form-actions">
+              <button class="btn" type="submit">Zahlung speichern</button>
+            </div>
+          </form>
+        </div>
+        <div>
+          <h2>Letzte Zahlungen</h2>
+          <p class="section-note">Die letzten Einträge. <a href="#payments" id="history-link" style="color:var(--sage-bright)">Ganzen Verlauf ansehen →</a></p>
+          <div id="history-recent"></div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ============ BILLS ============ -->
+    <section class="screen" id="screen-bills">
+      <div class="cards three">
+        <div class="card">
+          <div class="label">Fixkosten in diesem Monat</div>
+          <div class="big num" id="b-total">$0</div>
+          <div class="sub">Alle wiederkehrenden Kosten</div>
+        </div>
+        <div class="card">
+          <div class="label">Bisher bezahlt</div>
+          <div class="big num" id="b-paid">$0</div>
+          <div class="sub" id="b-paid-sub"></div>
+        </div>
+        <div class="card">
+          <div class="label">Noch zu zahlen</div>
+          <div class="big num" id="b-unpaid">$0</div>
+          <div class="sub">Vor Monatsende</div>
+        </div>
+      </div>
+      <section class="two-col">
+        <div>
+          <h2>Fixkosten hinzufügen</h2>
+          <p class="section-note">Miete, Strom, Abos — alles, was jeden Monat wiederkommt.</p>
+          <form id="add-bill-form">
+            <label>Name
+              <input type="text" id="bf-name" placeholder="z. B. Miete" required>
+            </label>
+            <div class="form-grid">
+              <label>Betrag (€)
+                <input type="number" id="bf-amount" min="0" step="0.01" placeholder="0.00" required>
+              </label>
+              <label>Fällig am (Tag)
+                <input type="number" id="bf-due" min="1" max="31" placeholder="z. B. 1" required>
+              </label>
+            </div>
+            <div class="form-actions">
+              <button class="btn" type="submit">Diese Kosten hinzufügen</button>
+            </div>
+          </form>
+          <div class="note-box">Die Bezahlt-Markierungen werden zu Monatsbeginn zurückgesetzt, sodass du jeden Monat mit einer sauberen Liste startest.</div>
+        </div>
+        <div>
+          <h2>Deine Fixkosten</h2>
+          <p class="section-note">Tippe auf „Als bezahlt markieren“, sobald eine Rechnung bezahlt ist.</p>
+          <div id="bill-list"></div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ============ MONEY IN ============ -->
+    <section class="screen" id="screen-income">
+      <div class="card hero">
+        <div class="label">Geld, das jeden Monat reinkommt</div>
+        <div class="big num" id="i-total">$0</div>
+        <div class="sub" id="i-sub"></div>
+      </div>
+      <section class="two-col">
+        <div>
+          <h2>Einnahme hinzufügen</h2>
+          <p class="section-note">Gehalt, Nebenjob, alles Regelmäßige. Wöchentliche Beträge werden als × 52 ÷ 12 gerechnet.</p>
+          <form id="add-income-form">
+            <label>Name
+              <input type="text" id="if-name" placeholder="z. B. Hauptjob" required>
+            </label>
+            <div class="form-grid">
+              <label>Betrag (€)
+                <input type="number" id="if-amount" min="0" step="0.01" placeholder="0.00" required>
+              </label>
+              <label>Wie oft
+                <select id="if-freq">
+                  <option value="monthly">Monatlich</option>
+                  <option value="weekly">Wöchentlich</option>
+                </select>
+              </label>
+            </div>
+            <div class="form-actions">
+              <button class="btn" type="submit">Diese Einnahme hinzufügen</button>
+            </div>
+          </form>
+        </div>
+        <div>
+          <h2>Deine Einnahmen</h2>
+          <p class="section-note">Monatliche Beträge, nachdem wöchentliches Einkommen umgerechnet wurde.</p>
+          <div id="income-list"></div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ============ GOALS ============ -->
+    <section class="screen" id="screen-goals">
+      <div class="cards two">
+        <div class="card">
+          <div class="label">Über alle Sparziele gespart</div>
+          <div class="big num" id="g-total-saved">$0</div>
+          <div class="sub" id="g-total-sub"></div>
+        </div>
+        <div class="card">
+          <div class="label">Jeden Monat zurückgelegt</div>
+          <div class="big num" id="g-total-monthly">$0</div>
+          <div class="sub">In deinem sicher übrigen Betrag enthalten</div>
+        </div>
+      </div>
+      <section class="two-col">
+        <div>
+          <h2>Sparziel hinzufügen</h2>
+          <p class="section-note">Ein Urlaub, ein neuer Laptop, ein Sicherheitspolster — alles, wofür du sparst.</p>
+          <form id="add-goal-form">
+            <label>Name
+              <input type="text" id="gf-name" placeholder="z. B. Urlaubskasse" required>
+            </label>
+            <div class="form-grid">
+              <label>Zielbetrag (€)
+                <input type="number" id="gf-target" min="0" step="0.01" placeholder="0.00" required>
+              </label>
+              <label>Bisher gespart (€)
+                <input type="number" id="gf-saved" min="0" step="0.01" placeholder="0.00" value="0">
+              </label>
+            </div>
+            <label>Jeden Monat zurücklegen (€)
+              <input type="number" id="gf-monthly" min="0" step="0.01" placeholder="0.00" value="0">
+            </label>
+            <div class="form-actions">
+              <button class="btn" type="submit">Dieses Sparziel hinzufügen</button>
+            </div>
+          </form>
+        </div>
+        <div>
+          <h2>Deine Sparziele</h2>
+          <p class="section-note">Füge Geld hinzu, wenn du sparst. Ein erreichtes Ziel erscheint bei den Meilensteinen.</p>
+          <div id="goal-list"></div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ============ PAYOFF PLAN ============ -->
+    <section class="screen" id="screen-payoff">
+      <section>
+        <h2>Wähle deinen Weg</h2>
+        <p class="section-note">Beide Pläne werden nebeneinander durchgerechnet. Tippe auf einen, um ihn zu deinem Plan zu machen.</p>
+        <div class="plan-compare">
+          <button class="plan" id="plan-snow" type="button">
+            <h3>Kleinster Betrag zuerst</h3>
+            <p class="plan-desc">Schnelle Erfolge zuerst — bezahle die kleinste Schuld ab und nimm ihre Rate dann für die nächste.</p>
+            <div class="plan-num num" id="snow-date">—</div>
+            <div class="plan-sub"><span id="snow-interest">—</span> · <span id="snow-months">—</span></div>
+          </button>
+          <button class="plan" id="plan-aval" type="button">
+            <h3>Höchster Zinssatz zuerst</h3>
+            <p class="plan-desc">Zahle die wenigsten Zinsen — greife zuerst die teuerste Schuld an.</p>
+            <div class="plan-num num" id="aval-date">—</div>
+            <div class="plan-sub"><span id="aval-interest">—</span> · <span id="aval-months">—</span></div>
+          </button>
+        </div>
+        <div class="same-note" id="plan-same-note">Beide Pläne ergeben mit deinen Zahlen dasselbe — die kleinste Schuld ist auch die teuerste.</div>
+        <div class="extra-row">
+          <label for="extra-input">Extra jeden Monat</label>
+          <div class="stepper">
+            <button id="extra-minus" type="button" aria-label="Zehn Euro weniger">−</button>
+            <input type="number" id="extra-input" min="0" step="10" value="100">
+            <button id="extra-plus" type="button" aria-label="Zehn Euro mehr">+</button>
+          </div>
+          <span class="muted">Ein bisschen extra jeden Monat verkürzt den Plan.</span>
+        </div>
+        <div class="warning" id="plan-warning"></div>
+      </section>
+
+      <section>
+        <h2>Probiere es aus</h2>
+        <p class="section-note">Vier schnelle Antworten, berechnet aus deinen echten Zahlen.</p>
+        <div class="tool-grid">
+          <div class="tool">
+            <h3>Einmal etwas extra zahlen</h3>
+            <p>Wenn du jetzt einmalig einen Extra-Betrag auf die Schuld zahlst, die du zuerst angreifst — wie viel früher bist du fertig und wie viele Zinsen sparst du?</p>
+            <label style="display:block;font-size:0.9rem;font-weight:600;margin-bottom:10px">Extra-Betrag (€)
+              <input type="number" id="oo-amount" min="1" step="1" placeholder="z. B. 500" style="margin-top:4px">
+            </label>
+            <button class="btn" id="oo-run" type="button">Berechnen</button>
+            <div class="tool-result" id="oo-result"></div>
+          </div>
+          <div class="tool">
+            <h3>Wähle ein Datum, bis zu dem du schuldenfrei bist</h3>
+            <p>Wähle den Monat, bis zu dem du schuldenfrei sein möchtest — wie viel extra pro Monat wäre dafür nötig?</p>
+            <div class="form-grid">
+              <label style="display:block;font-size:0.9rem;font-weight:600;margin-bottom:10px">Monat
+                <select id="td-month" style="margin-top:4px">
+                  <option value="0">Januar</option><option value="1">Februar</option><option value="2">März</option>
+                  <option value="3">April</option><option value="4">Mai</option><option value="5">Juni</option>
+                  <option value="6">Juli</option><option value="7">August</option><option value="8">September</option>
+                  <option value="9">Oktober</option><option value="10">November</option><option value="11">Dezember</option>
+                </select>
+              </label>
+              <label style="display:block;font-size:0.9rem;font-weight:600;margin-bottom:10px">Jahr
+                <input type="number" id="td-year" min="2026" max="2040" value="2027" style="margin-top:4px">
+              </label>
+            </div>
+            <button class="btn" id="td-run" type="button">Berechnen</button>
+            <div class="tool-result" id="td-result"></div>
+          </div>
+          <div class="tool">
+            <h3>Extra-Zahlung einen Monat aussetzen</h3>
+            <p>Das Leben kommt dazwischen. Was kostet es dich an Zeit und Zinsen, die Extra-Zahlung nächsten Monat auszulassen?</p>
+            <button class="btn" id="sk-run" type="button">Berechnen</button>
+            <div class="tool-result" id="sk-result"></div>
+          </div>
+          <div class="tool">
+            <h3>Umschuldungs-Check</h3>
+            <p>Würde sich das Übertragen einer Karte auf ein 0-%-Startangebot wirklich lohnen — nach Gebühr und dem Zinssatz danach?</p>
+            <div class="form-grid">
+              <label style="display:block;font-size:0.9rem;font-weight:600;margin-bottom:10px">Kartenbetrag (€)
+                <input type="number" id="bt-balance" min="0" step="0.01" placeholder="z. B. 2640" style="margin-top:4px">
+              </label>
+              <label style="display:block;font-size:0.9rem;font-weight:600;margin-bottom:10px">Aktueller Zinssatz (%)
+                <input type="number" id="bt-apr" min="0" step="0.01" placeholder="z. B. 19,99" style="margin-top:4px">
+              </label>
+              <label style="display:block;font-size:0.9rem;font-weight:600;margin-bottom:10px">Monatliche Rate (€)
+                <input type="number" id="bt-payment" min="0" step="0.01" placeholder="z. B. 150" style="margin-top:4px">
+              </label>
+              <label style="display:block;font-size:0.9rem;font-weight:600;margin-bottom:10px">Übertragungsgebühr (%)
+                <input type="number" id="bt-fee" min="0" step="0.01" placeholder="z. B. 3" style="margin-top:4px">
+              </label>
+              <label style="display:block;font-size:0.9rem;font-weight:600;margin-bottom:10px">Monate mit 0 %
+                <input type="number" id="bt-intro" min="0" step="1" placeholder="z. B. 12" style="margin-top:4px">
+              </label>
+              <label style="display:block;font-size:0.9rem;font-weight:600;margin-bottom:10px">Zinssatz nach der Startphase (%)
+                <input type="number" id="bt-newapr" min="0" step="0.01" placeholder="z. B. 24,99" style="margin-top:4px">
+              </label>
+            </div>
+            <button class="btn" id="bt-run" type="button">Berechnen</button>
+            <div class="tool-result" id="bt-result"></div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Wie der Plan weiterläuft</h2>
+        <p class="section-note">Wenn eine Schuld weg ist, kommt ihre Rate zur nächsten dazu.</p>
+        <div id="phases-list"></div>
+      </section>
+
+      <section>
+        <h2>Der ganze Plan</h2>
+        <p class="section-note">Jeden Monat: was an welche Schuld geht — bis die letzte weg ist.</p>
+        <div class="table-scroll" id="schedule-wrap"></div>
+      </section>
+    </section>
+
+    <!-- ============ PAYMENTS ============ -->
+    <section class="screen" id="screen-payments">
+      <div class="cards two">
+        <div class="card">
+          <div class="label">Bisher erfasst</div>
+          <div class="big num" id="hist-total">$0</div>
+          <div class="sub" id="hist-count"></div>
+        </div>
+        <div class="card">
+          <div class="label">In diesem Monat erfasst</div>
+          <div class="big num" id="hist-month">$0</div>
+          <div class="sub" id="hist-month-sub"></div>
+        </div>
+      </div>
+      <section>
+        <h2>Zahlungsverlauf</h2>
+        <p class="section-note">Jede Zahlung mit Datum. Ändere oder lösche Einträge — Beträge und Plan aktualisieren sich sofort. Neue Zahlungen fügst du auf dem Schulden-Bildschirm hinzu.</p>
+        <div id="history-list"></div>
+      </section>
+    </section>
+
+    <!-- ============ ENVELOPES ============ -->
+    <section class="screen" id="screen-envelopes">
+      <div class="cards three">
+        <div class="card">
+          <div class="label">Budgets nach Kategorie</div>
+          <div class="big num" id="e-total-budget">$0</div>
+          <div class="sub">Für diesen Monat geplant</div>
+        </div>
+        <div class="card">
+          <div class="label">Bisher ausgegeben</div>
+          <div class="big num" id="e-total-spent">$0</div>
+          <div class="sub">Über alle Budgets</div>
+        </div>
+        <div class="card">
+          <div class="label">In den Budgets übrig</div>
+          <div class="big num" id="e-total-left">$0</div>
+          <div class="sub">Was du noch ausgeben kannst</div>
+        </div>
+      </div>
+      <section class="two-col">
+        <div>
+          <h2>Budget hinzufügen</h2>
+          <p class="section-note">Ein Budget für jede Ausgabenart — Lebensmittel, Essen gehen, Transport.</p>
+          <form id="add-envelope-form">
+            <label>Name
+              <input type="text" id="ef-name" placeholder="z. B. Lebensmittel" required>
+            </label>
+            <label>Monatliches Budget (€)
+              <input type="number" id="ef-budget" min="0" step="0.01" placeholder="0.00" required>
+            </label>
+            <div class="form-actions">
+              <button class="btn" type="submit">Dieses Budget hinzufügen</button>
+            </div>
+          </form>
+          <div class="note-box">Die ausgegebenen Beträge werden zu Monatsbeginn zurückgesetzt. Mit „Monat zurücksetzen“ kannst du ein Budget früher neu starten.</div>
+        </div>
+        <div>
+          <h2>Deine Budgets</h2>
+          <p class="section-note">Erfasse Ausgaben, sobald sie anfallen — der Restbetrag aktualisiert sich sofort.</p>
+          <div id="envelope-list"></div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ============ MILESTONES ============ -->
+    <section class="screen" id="screen-milestones">
+      <div id="milestone-list"></div>
+    </section>
+
+    <!-- ============ SETTINGS ============ -->
+    <section class="screen" id="screen-settings">
+      <div class="setting-row">
+        <h3>Währung</h3>
+        <p>Das Symbol, das bei jedem Betrag im Planer angezeigt wird.</p>
+        <label style="display:block;max-width:220px">Währungssymbol
+          <select id="s-currency" style="margin-top:4px">
+            <option value="$">$ — Dollar</option>
+            <option value="€">€ — Euro</option>
+            <option value="£">£ — Pfund</option>
+          </select>
+        </label>
+      </div>
+      <div class="setting-row">
+        <h3>Dein Plan</h3>
+        <p>Extra-Zahlung und Reihenfolge — dieselben Einstellungen wie auf dem Tilgungsplan-Bildschirm.</p>
+        <div class="form-grid" style="max-width:520px">
+          <label>Extra jeden Monat (€)
+            <input type="number" id="s-extra" min="0" step="10" value="100" style="margin-top:4px">
+          </label>
+          <label>Reihenfolge beim Abbezahlen
+            <select id="s-strategy" style="margin-top:4px">
+              <option value="snowball">Kleinster Betrag zuerst</option>
+              <option value="avalanche">Höchster Zinssatz zuerst</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div class="setting-row">
+        <h3>Deine Daten</h3>
+        <p>Alles bleibt nur in diesem Browser. Lade eine Sicherung herunter, um eine Kopie zu behalten, oder stelle eine wieder her.</p>
+        <div class="form-actions">
+          <button class="btn" id="s-export-backup" type="button">Sicherung herunterladen (JSON)</button>
+          <label class="btn ghost" for="s-import-file" style="cursor:pointer">Sicherung importieren…</label>
+          <input type="file" id="s-import-file" accept=".json,application/json" style="display:none">
+        </div>
+        <div class="form-actions" style="margin-top:10px">
+          <button class="btn ghost" id="s-export-schedule" type="button">Plan herunterladen (CSV)</button>
+          <button class="btn ghost" id="s-export-history" type="button">Zahlungen herunterladen (CSV)</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <h3>Von vorne beginnen</h3>
+        <p>Lösche alles und starte mit einem leeren Planer — oder hole die Beispieldaten zurück.</p>
+        <div class="form-actions">
+          <button class="btn danger" id="s-fresh" type="button">Neu starten — alles löschen</button>
+          <button class="btn ghost" id="s-restore-sample" type="button">Beispieldaten wiederherstellen</button>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <p>Dein Planer speichert auf diesem Gerät, im Speicher deines Browsers — es gibt kein Konto und nichts wird irgendwohin gesendet. Das ist der vollständige Planer: Heute, Schulden, Fixkosten, Einnahmen, Sparziele, Budgets, Meilensteine und die Tilgungs-Rechner, alles in einer Datei.</p>
+    </footer>
+
+  </div>
+  </main>
+</div>
+
+<div id="toast" role="status"></div>
+
+<script>
+// Pure payoff simulation — no DOM, no dependencies.
+// Shared by the Node tests and inlined into index.html by build.js.
+//
+// Model (matches the standard snowball/avalanche approach):
+// - Each month, interest accrues first: balance += balance * APR / 12.
+// - Then every active debt gets its regular payment.
+// - Then the extra pool — monthly extra + freed payments from debts
+//   cleared in earlier months + any unused part of a cleared debt's
+//   regular payment this month — goes to the current target debt
+//   (first active debt in strategy order), cascading to the next
+//   target if it clears. The total paid each month stays constant
+//   until the last debt is nearly gone.
+
+function cloneDebts(debts) {
+  return debts.map(function (d) {
+    return {
+      id: d.id,
+      name: d.name,
+      type: d.type || 'other',
+      balance: Number(d.balance) || 0,
+      apr: Number(d.apr) || 0,
+      payment: Number(d.payment) || 0,
+      dueDay: d.dueDay == null || d.dueDay === '' ? null : Number(d.dueDay)
+    };
+  });
+}
+
+function orderDebts(debts, strategy) {
+  var list = cloneDebts(debts);
+  if (strategy === 'avalanche') {
+    list.sort(function (a, b) { return b.apr - a.apr || a.balance - b.balance; });
+  } else {
+    // snowball: smallest balance first
+    list.sort(function (a, b) { return a.balance - b.balance || b.apr - a.apr; });
+  }
+  return list;
+}
+
+function monthLabel(date) {
+  var months = ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sep.', 'Okt.', 'Nov.', 'Dez.'];
+  return months[date.getMonth()] + ' ' + date.getFullYear();
+}
+
+function addMonth(date) {
+  return new Date(date.getFullYear(), date.getMonth() + 1, 1);
+}
+
+// Simulate payoff month by month.
+// startDate: Date (first simulated month, day ignored)
+// Returns { finished, months, totalInterest, debtFreeDate, clearDates, schedule, phases, warning }
+function simulatePayoff(debts, extraMonthly, strategy, startDate) {
+  var ordered = orderDebts(debts, strategy);
+  var balances = {};
+  var payments = {};
+  var apes = {};
+  ordered.forEach(function (d) {
+    balances[d.id] = Math.max(0, d.balance);
+    payments[d.id] = Math.max(0, d.payment);
+    apes[d.id] = Math.max(0, d.apr);
+  });
+
+  var MAX_MONTHS = 600;
+  var schedule = [];
+  var clearDates = {};
+  var totalInterest = 0;
+  var date = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
+  var extra = Math.max(0, Number(extraMonthly) || 0);
+  var finished = false;
+  var warning = null;
+
+  // A debt whose monthly payment does not even cover one month's interest
+  // can never be paid off on its own.
+  ordered.forEach(function (d) {
+    var monthlyInterest = balances[d.id] * apes[d.id] / 100 / 12;
+    if (balances[d.id] > 0 && payments[d.id] <= monthlyInterest && extra <= 0) {
+      warning = 'Die monatliche Rate für „' + d.name + '“ deckt die Zinsen nicht — der Betrag würde wachsen. Erhöhe die Rate oder lege extra dazu.';
+    }
+  });
+
+  for (var m = 0; m < MAX_MONTHS; m++) {
+    var active = ordered.filter(function (d) { return balances[d.id] > 0.005; });
+    if (active.length === 0) { finished = true; break; }
+
+    // The target for this month = first debt in strategy order that still
+    // had a balance when the month started (used for the phases summary).
+    var monthTarget = active[0];
+
+    var row = { month: monthLabel(date), date: new Date(date), payments: {}, total: 0, cleared: [], targetId: monthTarget.id };
+    var interestThisMonth = 0;
+
+    // 1. Interest accrues on every active debt.
+    active.forEach(function (d) {
+      var interest = balances[d.id] * apes[d.id] / 100 / 12;
+      balances[d.id] += interest;
+      interestThisMonth += interest;
+    });
+    totalInterest += interestThisMonth;
+
+    // 2. Regular payment on every active debt. If a debt's balance is
+    //    smaller than its payment, the unused part rolls to the target.
+    var rollover = 0;
+    active.forEach(function (d) {
+      var pay = Math.min(payments[d.id], balances[d.id]);
+      balances[d.id] -= pay;
+      row.payments[d.id] = pay;
+      row.total += pay;
+      rollover += payments[d.id] - pay;
+    });
+
+    // 3. Extra pool: monthly extra + regular payments of debts cleared in
+    //    earlier months + this month's unused regular payments.
+    var freed = 0;
+    ordered.forEach(function (d) {
+      if (balances[d.id] <= 0.005 && clearDates[d.id]) {
+        freed += payments[d.id];
+      }
+    });
+    var pool = extra + freed + rollover;
+
+    // 4. Apply the pool to the current target (first still-open debt in
+    //    strategy order), cascading to the next target if it clears.
+    var targetList = ordered.filter(function (d) { return balances[d.id] > 0.005; });
+    for (var i = 0; i < targetList.length && pool > 0.005; i++) {
+      var t = targetList[i];
+      var payExtra = Math.min(pool, balances[t.id]);
+      balances[t.id] -= payExtra;
+      row.payments[t.id] = (row.payments[t.id] || 0) + payExtra;
+      row.total += payExtra;
+      pool -= payExtra;
+    }
+
+    // 5. Record debts cleared this month.
+    ordered.forEach(function (d) {
+      if (balances[d.id] <= 0.005 && !clearDates[d.id]) {
+        balances[d.id] = 0;
+        clearDates[d.id] = monthLabel(date);
+        row.cleared.push(d.id);
+      }
+    });
+
+    row.interest = interestThisMonth;
+    schedule.push(row);
+    date = addMonth(date);
+  }
+
+  var debtFreeDate = null;
+  if (finished && schedule.length > 0) {
+    debtFreeDate = schedule[schedule.length - 1].month;
+  }
+
+  // Phases: consecutive months attacking the same target debt.
+  // Amount shown = the amount paid to that target in the phase's first
+  // month (the regular attack amount; the final month is a smaller
+  // partial payment).
+  var phases = [];
+  var current = null;
+  schedule.forEach(function (row) {
+    var target = null;
+    ordered.forEach(function (d) { if (d.id === row.targetId) { target = d; } });
+    var amount = row.payments[row.targetId] || 0;
+    if (current && current.targetId === row.targetId) {
+      current.end = row.month;
+    } else {
+      current = { targetId: row.targetId, targetName: target ? target.name : '', amount: amount, start: row.month, end: row.month };
+      phases.push(current);
+    }
+  });
+
+  return {
+    finished: finished,
+    months: schedule.length,
+    totalInterest: totalInterest,
+    debtFreeDate: debtFreeDate,
+    clearDates: clearDates,
+    schedule: schedule,
+    phases: phases,
+    warning: warning,
+    ordered: ordered
+  };
+}
+
+// Pick the debt with the earliest clear date. Month labels ("Dec 2026")
+// must be compared as real dates, NOT as strings: "Aug 2027" sorts before
+// "Dec 2026" alphabetically, which once made the summary name the wrong
+// debt (Credit card Aug 2027) while the card list correctly showed the
+// Store card clearing Dec 2026.
+var MONTHS_SHORT = ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sep.', 'Okt.', 'Nov.', 'Dez.'];
+function monthKey(label) {
+  var parts = String(label || '').split(' ');
+  var y = Number(parts[1]) || 0;
+  var m = MONTHS_SHORT.indexOf(parts[0]);
+  return y * 12 + (m < 0 ? 0 : m);
+}
+function nextDebtGone(clearDates, debts) {
+  var best = null;
+  debts.forEach(function (d) {
+    var cd = clearDates[d.id];
+    if (cd && (!best || monthKey(cd) < monthKey(best.clear))) {
+      best = { name: d.name, clear: cd };
+    }
+  });
+  return best;
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { simulatePayoff: simulatePayoff, orderDebts: orderDebts, monthLabel: monthLabel, nextDebtGone: nextDebtGone, monthKey: monthKey };
+}
+
+</script>
+<script>
+// Budget Planner V2 — pure math helpers (no DOM, no dependencies).
+// All money work is plain numbers in, plain numbers out; formatting lives
+// in app.js. Uses simulatePayoff / monthLabel / monthKey / nextDebtGone
+// from payoff.js (inlined before this file in the browser; required in Node).
+// Every debt figure goes through simulatePayoff — never a hand-rolled
+// interest calc — except the balance-transfer checker, which models one
+// single card and states its assumptions in its own result.
+
+if (typeof module !== 'undefined' && module.exports) {
+  var _p = require('./payoff.js');
+  var simulatePayoff = _p.simulatePayoff;
+  var monthLabel = _p.monthLabel;
+  var monthKey = _p.monthKey;
+  var nextDebtGone = _p.nextDebtGone;
+}
+
+function cloneDebt(d) {
+  return {
+    id: d.id, name: d.name, type: d.type || 'other',
+    balance: Number(d.balance) || 0, apr: Number(d.apr) || 0,
+    payment: Number(d.payment) || 0,
+    dueDay: d.dueDay == null || d.dueDay === '' ? null : Number(d.dueDay),
+    originalBalance: Number(d.originalBalance) || Number(d.balance) || 0
+  };
+}
+
+function addMonths(date, n) {
+  return new Date(date.getFullYear(), date.getMonth() + n, 1);
+}
+
+function monthStamp(date) {
+  return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0');
+}
+
+// --- Monthly totals --------------------------------------------------------
+
+function incomeMonthly(item) {
+  var amt = Math.max(0, Number(item.amount) || 0);
+  if (item.frequency === 'weekly') { return amt * 52 / 12; }
+  return amt; // monthly
+}
+
+function totalMonthlyIncome(income) {
+  return (income || []).reduce(function (s, i) { return s + incomeMonthly(i); }, 0);
+}
+
+function totalBills(bills) {
+  return (bills || []).reduce(function (s, b) { return s + (Math.max(0, Number(b.amount) || 0)); }, 0);
+}
+
+function totalEnvelopeBudgets(envelopes) {
+  return (envelopes || []).reduce(function (s, e) { return s + (Math.max(0, Number(e.budget) || 0)); }, 0);
+}
+
+function totalEnvelopeSpent(envelopes) {
+  return (envelopes || []).reduce(function (s, e) { return s + (Math.max(0, Number(e.spent) || 0)); }, 0);
+}
+
+function totalGoalMonthly(goals) {
+  return (goals || []).reduce(function (s, g) { return s + (Math.max(0, Number(g.monthly) || 0)); }, 0);
+}
+
+function totalGoalSaved(goals) {
+  return (goals || []).reduce(function (s, g) { return s + (Math.max(0, Number(g.saved) || 0)); }, 0);
+}
+
+function totalDebtMinimums(debts) {
+  return (debts || []).reduce(function (s, d) { return s + (Math.max(0, Number(d.payment) || 0)); }, 0);
+}
+
+function totalOwed(debts) {
+  return (debts || []).reduce(function (s, d) { return s + (Math.max(0, Number(d.balance) || 0)); }, 0);
+}
+
+// Safe to spend = income − bills − envelope budgets − goal set-aside −
+// debt minimums. Never silently negative: callers must show the warning.
+function safeToSpend(state) {
+  var income = totalMonthlyIncome(state.income);
+  var bills = totalBills(state.bills);
+  var envelopes = totalEnvelopeBudgets(state.envelopes);
+  var goals = totalGoalMonthly(state.goals);
+  var minimums = totalDebtMinimums(state.debts);
+  var safe = income - bills - envelopes - goals - minimums;
+  return { income: income, bills: bills, envelopes: envelopes, goals: goals, minimums: minimums, safe: safe };
+}
+
+// --- Replay a simulated schedule onto balances -----------------------------
+// schedule rows carry row.payments[d.id] (everything paid to that debt
+// that month, regular + extra pool). Interest for a debt in a month is
+// balance * APR / 12, exactly as the engine accrues it. Replaying is
+// therefore exact, and lets the skip-month tool chain simulations
+// without touching the engine.
+function replayBalances(debts, rows) {
+  var bals = {};
+  var apes = {};
+  debts.forEach(function (d) {
+    bals[d.id] = Math.max(0, Number(d.balance) || 0);
+    apes[d.id] = Math.max(0, Number(d.apr) || 0);
+  });
+  rows.forEach(function (row) {
+    Object.keys(bals).forEach(function (id) {
+      var interest = bals[id] * apes[id] / 100 / 12;
+      var paid = (row.payments && row.payments[id]) || 0;
+      bals[id] = Math.max(0, bals[id] + interest - paid);
+    });
+  });
+  return bals;
+}
+
+function rowsInterest(rows) {
+  return rows.reduce(function (s, r) { return s + (r.interest || 0); }, 0);
+}
+
+function debtsWithBalances(debts, bals) {
+  return debts.map(function (d) {
+    var c = cloneDebt(d);
+    c.balance = bals[d.id] == null ? 0 : bals[d.id];
+    return c;
+  });
+}
+
+function allCleared(bals) {
+  return Object.keys(bals).every(function (id) { return bals[id] <= 0.005; });
+}
+
+// --- One-off payment simulator ---------------------------------------------
+// "If I pay $X extra once, right now, toward my current target debt,
+// how much sooner am I debt-free and how much interest do I save?"
+function simulateOneOff(debts, extra, strategy, startDate, amount) {
+  var base = simulatePayoff(debts, extra, strategy, startDate);
+  var ordered = base.ordered;
+  var target = null;
+  ordered.forEach(function (d) { if (!target && Number(d.balance) > 0.005) { target = d; } });
+  if (!target || !base.finished) {
+    return { base: base, withOneOff: null, monthsSooner: 0, interestSaved: 0, targetName: target ? target.name : null };
+  }
+  var changed = debts.map(function (d) { return cloneDebt(d); });
+  // The one-off cascades down the strategy order: whatever is left
+  // after clearing the target goes to the next debt, and so on —
+  // the same way the engine's extra pool cascades each month.
+  var remaining = Math.max(0, amount);
+  ordered.forEach(function (od) {
+    if (remaining <= 0) { return; }
+    changed.forEach(function (c) {
+      if (c.id === od.id) {
+        var pay = Math.min(remaining, c.balance);
+        c.balance = Math.max(0, c.balance - pay);
+        remaining -= pay;
+      }
+    });
+  });
+  var withOneOff = simulatePayoff(changed, extra, strategy, startDate);
+  return {
+    base: base,
+    withOneOff: withOneOff,
+    monthsSooner: base.months - withOneOff.months,
+    interestSaved: base.totalInterest - withOneOff.totalInterest,
+    targetName: target.name
+  };
+}
+
+// --- Target-date solver ----------------------------------------------------
+// "I want to be debt-free by [month/year] — how much extra a month?"
+// Binary search over the monthly extra. Returns the smallest whole-dollar
+// extra that lands the debt-free date on or before the target.
+function solveTargetDate(debts, strategy, startDate, targetYear, targetMonth0) {
+  var start = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
+  var allowed = (targetYear - start.getFullYear()) * 12 + (targetMonth0 - start.getMonth()) + 1;
+  if (allowed <= 0) {
+    return { feasible: false, reason: 'past', extraNeeded: null, monthsAllowed: allowed };
+  }
+  if (!debts || debts.length === 0) {
+    return { feasible: false, reason: 'no-debts', extraNeeded: null, monthsAllowed: allowed };
+  }
+  var base = simulatePayoff(debts, 0, strategy, start);
+  if (!base.finished) {
+    return { feasible: false, reason: 'cannot-finish', extraNeeded: null, monthsAllowed: allowed };
+  }
+  if (base.months <= allowed) {
+    return { feasible: true, reason: 'already', extraNeeded: 0, monthsAllowed: allowed, debtFreeDate: base.debtFreeDate, totalInterest: base.totalInterest };
+  }
+  var lo = 0, hi = 1;
+  while (hi < 100000) {
+    var probe = simulatePayoff(debts, hi, strategy, start);
+    if (probe.finished && probe.months <= allowed) { break; }
+    hi *= 2;
+  }
+  if (hi >= 100000) {
+    return { feasible: false, reason: 'too-far', extraNeeded: null, monthsAllowed: allowed };
+  }
+  for (var i = 0; i < 40; i++) {
+    var mid = (lo + hi) / 2;
+    var p = simulatePayoff(debts, mid, strategy, start);
+    if (p.finished && p.months <= allowed) { hi = mid; } else { lo = mid; }
+  }
+  var extraNeeded = Math.ceil(hi);
+  var finalPlan = simulatePayoff(debts, extraNeeded, strategy, start);
+  return {
+    feasible: true, reason: 'solved', extraNeeded: extraNeeded, monthsAllowed: allowed,
+    debtFreeDate: finalPlan.debtFreeDate, totalInterest: finalPlan.totalInterest,
+    months: finalPlan.months, baseMonths: base.months, baseInterest: base.totalInterest
+  };
+}
+
+// --- Skip-month tool -------------------------------------------------------
+// "Extra-Zahlung einen Monat aussetzen payment — what does it cost?"
+// Exact: simulate up to the skipped month, replay balances, simulate
+// that one month with no extra, replay again, then simulate the rest
+// with the extra back on. skipIndex 0 = the coming month.
+function simulateSkipMonth(debts, extra, strategy, startDate, skipIndex) {
+  var start = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
+  var base = simulatePayoff(debts, extra, strategy, start);
+  if (!base.finished || base.months <= skipIndex) {
+    return { base: base, skipped: null, monthsLater: 0, interestCost: 0, debtFreeDate: base.debtFreeDate, note: 'already-free' };
+  }
+  var rowsBefore = base.schedule.slice(0, skipIndex);
+  var bals1 = replayBalances(debts, rowsBefore);
+  if (allCleared(bals1)) {
+    return { base: base, skipped: null, monthsLater: 0, interestCost: 0, debtFreeDate: base.debtFreeDate, note: 'already-free' };
+  }
+  var skipDate = addMonths(start, skipIndex);
+  var debts1 = debtsWithBalances(debts, bals1);
+  var skipPlan = simulatePayoff(debts1, 0, strategy, skipDate);
+  var rowsSkip = skipPlan.schedule.slice(0, 1);
+  var bals2 = replayBalances(debts1, rowsSkip);
+  var afterDate = addMonths(skipDate, 1);
+  var debtFreeDate, totalInterest, months;
+  if (allCleared(bals2)) {
+    debtFreeDate = monthLabel(skipDate);
+    totalInterest = rowsInterest(rowsBefore) + rowsInterest(rowsSkip);
+    months = skipIndex + 1;
+  } else {
+    var debts2 = debtsWithBalances(debts, bals2);
+    var rest = simulatePayoff(debts2, extra, strategy, afterDate);
+    if (!rest.finished) {
+      return { base: base, skipped: null, monthsLater: 0, interestCost: 0, debtFreeDate: base.debtFreeDate, note: 'cannot-finish' };
+    }
+    debtFreeDate = rest.debtFreeDate;
+    totalInterest = rowsInterest(rowsBefore) + rowsInterest(rowsSkip) + rest.totalInterest;
+    months = skipIndex + 1 + rest.months;
+  }
+  return {
+    base: base,
+    skipped: { debtFreeDate: debtFreeDate, totalInterest: totalInterest, months: months, skipMonth: monthLabel(skipDate) },
+    monthsLater: months - base.months,
+    interestCost: totalInterest - base.totalInterest,
+    debtFreeDate: debtFreeDate,
+    note: null
+  };
+}
+
+// --- Balance-transfer checker ----------------------------------------------
+// One card: keep paying it at its current APR, or move it to a 0% intro
+// card with a transfer fee and a higher APR after the intro ends?
+// Assumptions (shown with the result): the same monthly payment keeps
+// going to the card either way; during the intro the payment cuts the
+// balance with no interest; after the intro the new APR applies.
+function balanceTransfer(opts) {
+  var balance = Math.max(0, Number(opts.balance) || 0);
+  var currentApr = Math.max(0, Number(opts.currentApr) || 0);
+  var payment = Math.max(0, Number(opts.payment) || 0);
+  var feePct = Math.max(0, Number(opts.feePct) || 0);
+  var introMonths = Math.max(0, Math.floor(Number(opts.introMonths) || 0));
+  var newApr = Math.max(0, Number(opts.newApr) || 0);
+  var start = opts.startDate ? new Date(opts.startDate) : new Date();
+  var one = [{ id: 't', name: 'Card', type: 'card', balance: balance, apr: currentApr, payment: payment }];
+
+  if (payment <= 0) {
+    return { valid: false, reason: 'no-payment' };
+  }
+  var keep = simulatePayoff(one, 0, 'snowball', start);
+  if (!keep.finished) {
+    return { valid: false, reason: 'cannot-finish' };
+  }
+  var fee = balance * feePct / 100;
+  var moved = balance + fee;
+  var paidDuringIntro = 0;
+  for (var i = 0; i < introMonths && moved > 0.005; i++) {
+    var p = Math.min(payment, moved);
+    moved -= p;
+    paidDuringIntro += p;
+  }
+  var transferInterest = 0;
+  var transferMonths = introMonths;
+  if (moved > 0.005) {
+    var after = simulatePayoff([{ id: 't', name: 'Card', type: 'card', balance: moved, apr: newApr, payment: payment }], 0, 'snowball', addMonths(start, introMonths));
+    if (!after.finished) {
+      return { valid: false, reason: 'cannot-finish-after' };
+    }
+    transferInterest = after.totalInterest;
+    transferMonths = introMonths + after.months;
+  } else {
+    transferMonths = Math.ceil(paidDuringIntro / payment);
+  }
+  var transferTotal = fee + transferInterest;
+  return {
+    valid: true,
+    keepInterest: keep.totalInterest, keepMonths: keep.months, keepTotal: keep.totalInterest,
+    transferFee: fee, transferInterest: transferInterest, transferMonths: transferMonths,
+    transferTotal: transferTotal,
+    saves: keep.totalInterest - transferTotal
+  };
+}
+
+// --- Milestones ------------------------------------------------------------
+// Payoff milestones from the plan + goal milestones from savings.
+// reached = the milestone month is this month or earlier.
+function computeMilestones(debts, plan, goals, nowDate) {
+  var now = nowDate ? new Date(nowDate) : new Date();
+  var nowKey = now.getFullYear() * 12 + now.getMonth();
+  function reached(label) { return label ? monthKey(label) <= nowKey : false; }
+  var out = [];
+  var initial = totalOwed(debts);
+  if (plan && plan.finished && debts.length > 0) {
+    var next = nextDebtGone(plan.clearDates, debts);
+    if (next) {
+      out.push({ id: 'first-gone', title: 'Erste Schuld weg', detail: next.name + ' abbezahlt', date: next.clear, reached: reached(next.clear) });
+    }
+    // Halfway: first schedule month where half the starting balance is paid off.
+    var cumTotal = 0, cumInterest = 0, half = null;
+    plan.schedule.forEach(function (row) {
+      cumTotal += row.total || 0;
+      cumInterest += row.interest || 0;
+      var remaining = initial - (cumTotal - cumInterest);
+      if (!half && remaining <= initial / 2) { half = row.month; }
+    });
+    if (half) {
+      out.push({ id: 'halfway', title: 'Halbzeit', detail: 'Die Hälfte deiner Schulden ist abbezahlt', date: half, reached: reached(half) });
+    }
+    out.push({ id: 'debt-free', title: 'Schuldenfrei', detail: 'Die letzte Schuld ist weg', date: plan.debtFreeDate, reached: reached(plan.debtFreeDate) });
+  }
+  (goals || []).forEach(function (g) {
+    var target = Math.max(0, Number(g.target) || 0);
+    var saved = Math.max(0, Number(g.saved) || 0);
+    if (target > 0) {
+      var done = saved >= target;
+      out.push({
+        id: 'goal-' + g.id, title: 'Sparziel: ' + g.name,
+        detail: done ? 'Vollständig erreicht' : ('Noch ' + money0plain(target - saved) + ' bis zum Ziel'),
+        date: done ? 'Reached' : null, reached: done
+      });
+    }
+  });
+  return out;
+}
+
+function money0plain(n) { return Math.round(Number(n) || 0).toLocaleString('de-DE') + ' €'; }
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    incomeMonthly: incomeMonthly, totalMonthlyIncome: totalMonthlyIncome,
+    totalBills: totalBills, totalEnvelopeBudgets: totalEnvelopeBudgets,
+    totalEnvelopeSpent: totalEnvelopeSpent, totalGoalMonthly: totalGoalMonthly,
+    totalGoalSaved: totalGoalSaved, totalDebtMinimums: totalDebtMinimums,
+    totalOwed: totalOwed, safeToSpend: safeToSpend,
+    replayBalances: replayBalances, rowsInterest: rowsInterest,
+    simulateOneOff: simulateOneOff, solveTargetDate: solveTargetDate,
+    simulateSkipMonth: simulateSkipMonth, balanceTransfer: balanceTransfer,
+    computeMilestones: computeMilestones, monthStamp: monthStamp, addMonths: addMonths
+  };
+}
+
+</script>
+<script>
+// Budget Planner — V2 UI logic (browser only, no dependencies).
+// Uses simulatePayoff() / nextDebtGone() from payoff.js and the pure
+// helpers from tools.js (both inlined before this file).
+
+var STORAGE_KEY = 'budgetPlannerDE_v1';
+var undoStack = [];
+var state = null;
+
+function $(id) { return document.getElementById(id); }
+
+function uid() {
+  return 'd' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+}
+
+function money(n, decimals) {
+  var d = decimals == null ? 2 : decimals;
+  var sym = (state && state.currency) || '€';
+  var num = Number(n).toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
+  return sym === '$' ? sym + num : num + ' ' + sym;
+}
+
+function money0(n) { return money(n, 0); }
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+
+function todayISO() {
+  var t = new Date();
+  var m = String(t.getMonth() + 1).padStart(2, '0');
+  var d = String(t.getDate()).padStart(2, '0');
+  return t.getFullYear() + '-' + m + '-' + d;
+}
+
+function currentStamp() {
+  var t = new Date();
+  return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0');
+}
+
+// --- Sample data -----------------------------------------------------------
+
+function sampleDebts() {
+  return [
+    { id: uid(), name: 'Kundenkarte', type: 'card', balance: 340, apr: 21.9, payment: 60, dueDay: null, originalBalance: 895, isSample: true },
+    { id: uid(), name: 'Kreditkarte', type: 'card', balance: 2640, apr: 19.99, payment: 150, dueDay: null, originalBalance: 3385, isSample: true },
+    { id: uid(), name: 'Autokredit', type: 'loan', balance: 4180, apr: 6.4, payment: 210, dueDay: null, originalBalance: 5098, isSample: true }
+  ];
+}
+
+function sampleIncome() {
+  return [
+    { id: uid(), name: 'Hauptjob', amount: 3200, frequency: 'monthly' },
+    { id: uid(), name: 'Wochenendarbeit', amount: 150, frequency: 'weekly' }
+  ];
+}
+
+function sampleBills() {
+  return [
+    { id: uid(), name: 'Miete', amount: 1200, dueDay: 1, paid: false, paidMonth: null },
+    { id: uid(), name: 'Strom', amount: 120, dueDay: 15, paid: false, paidMonth: null },
+    { id: uid(), name: 'Internet', amount: 60, dueDay: 10, paid: false, paidMonth: null },
+    { id: uid(), name: 'Handy', amount: 45, dueDay: 20, paid: false, paidMonth: null }
+  ];
+}
+
+function sampleGoals() {
+  return [
+    { id: uid(), name: 'Urlaubskasse', target: 1200, saved: 350, monthly: 100 },
+    { id: uid(), name: 'Neuer Laptop', target: 900, saved: 120, monthly: 50 }
+  ];
+}
+
+function sampleEnvelopes() {
+  var stamp = currentStamp();
+  return [
+    { id: uid(), name: 'Lebensmittel', budget: 400, spent: 120, spentMonth: stamp },
+    { id: uid(), name: 'Essen gehen', budget: 120, spent: 45, spentMonth: stamp },
+    { id: uid(), name: 'Transport', budget: 150, spent: 60, spentMonth: stamp }
+  ];
+}
+
+function defaultState() {
+  return {
+    version: 2, debts: sampleDebts(), history: [], extra: 100, strategy: 'snowball',
+    isSample: true, currency: '€',
+    income: sampleIncome(), bills: sampleBills(), goals: sampleGoals(), envelopes: sampleEnvelopes()
+  };
+}
+
+function blankState() {
+  return {
+    version: 2, debts: [], history: [], extra: 100, strategy: 'snowball',
+    isSample: false, currency: (state && state.currency) || '€',
+    income: [], bills: [], goals: [], envelopes: []
+  };
+}
+
+// Fill in anything missing (old backups, hand-edited files) so the app
+// never crashes on a half-shaped state.
+function normalizeState(s) {
+  if (!s || typeof s !== 'object') { return defaultState(); }
+  var d = defaultState();
+  var out = {
+    version: 2,
+    debts: Array.isArray(s.debts) ? s.debts : d.debts,
+    history: Array.isArray(s.history) ? s.history : [],
+    extra: Math.max(0, Number(s.extra) || 0),
+    strategy: (s.strategy === 'avalanche') ? 'avalanche' : 'snowball',
+    isSample: !!s.isSample,
+    currency: (s.currency === '$' || s.currency === '£') ? s.currency : '€',
+    income: Array.isArray(s.income) ? s.income : [],
+    bills: Array.isArray(s.bills) ? s.bills : [],
+    goals: Array.isArray(s.goals) ? s.goals : [],
+    envelopes: Array.isArray(s.envelopes) ? s.envelopes : []
+  };
+  out.debts.forEach(function (x) {
+    if (x.originalBalance == null) { x.originalBalance = x.balance; }
+  });
+  return out;
+}
+
+function loadState() {
+  try {
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      var parsed = JSON.parse(raw);
+      if (parsed && (Array.isArray(parsed.debts) || Array.isArray(parsed.income))) {
+        return normalizeState(parsed);
+      }
+    }
+  } catch (e) { /* corrupted storage — start fresh */ }
+  return defaultState();
+}
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* storage full/blocked */ }
+}
+
+// A new month starts: unpaid bills and envelope spending reset.
+function rolloverMonth() {
+  var stamp = currentStamp();
+  var changed = false;
+  state.bills.forEach(function (b) {
+    if (b.paid && b.paidMonth !== stamp) { b.paid = false; b.paidMonth = null; changed = true; }
+  });
+  state.envelopes.forEach(function (e) {
+    if (e.spentMonth !== stamp) { e.spent = 0; e.spentMonth = stamp; changed = true; }
+  });
+  if (changed) { saveState(); }
+}
+
+function snapshot() {
+  undoStack.push(JSON.stringify(state));
+  if (undoStack.length > 20) { undoStack.shift(); }
+  updateUndoButton();
+}
+
+function doUndo() {
+  if (!undoStack.length) { return; }
+  state = normalizeState(JSON.parse(undoStack.pop()));
+  saveState();
+  renderAll();
+  showToast('Undone.');
+  updateUndoButton();
+}
+
+function updateUndoButton() {
+  $('undo-btn').disabled = undoStack.length === 0;
+}
+
+function showToast(msg) {
+  var t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(function () { t.classList.remove('show'); }, 4000);
+}
+
+function showUndoToast(msg) {
+  var t = $('toast');
+  t.innerHTML = '';
+  var span = document.createElement('span');
+  span.textContent = msg + ' ';
+  var btn = document.createElement('button');
+  btn.textContent = 'Undo';
+  btn.className = 'toast-undo';
+  btn.onclick = function () { doUndo(); t.classList.remove('show'); };
+  t.appendChild(span);
+  t.appendChild(btn);
+  t.classList.add('show');
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(function () { t.classList.remove('show'); }, 8000);
+}
+
+// --- Navigation ------------------------------------------------------------
+
+var SCREEN_TITLES = {
+  today: ['Heute', 'Was du sicher ausgeben kannst, was fällig ist und wo dein Geld gerade steht.'],
+  planner: ['Schulden', 'Alle Schulden an einem Ort — Schulden hinzufügen, Zahlungen erfassen und zusehen, wie die Beträge sinken.'],
+  bills: ['Fixkosten', 'Die Kosten, die jeden Monat wiederkommen — und welche davon schon bezahlt sind.'],
+  income: ['Einnahmen', 'Woher dein Geld jeden Monat kommt.'],
+  goals: ['Sparziele', 'Wofür du sparst — und wie nah du schon dran bist.'],
+  payoff: ['Tilgungsplan', 'Wähle deinen Weg aus den Schulden, probiere die Rechner aus und sieh dir den ganzen Plan an.'],
+  payments: ['Zahlungen', 'Jede Zahlung, die du erfasst hast, mit Datum.'],
+  envelopes: ['Budgets', 'Ein Budget für jede Ausgabenart — und was in jedem noch übrig ist.'],
+  milestones: ['Meilensteine', 'Die Momente, auf die du dich freuen kannst — aus deinem Plan und deinen Sparzielen.'],
+  settings: ['Einstellungen', 'Währung, dein Plan, deine Daten und Sicherungen.']
+};
+
+function showScreen(name) {
+  if (!SCREEN_TITLES[name]) { name = 'today'; }
+  document.querySelectorAll('.screen').forEach(function (s) { s.classList.toggle('active', s.id === 'screen-' + name); });
+  document.querySelectorAll('.nav-btn').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-screen') === name); });
+  $('screen-title').textContent = SCREEN_TITLES[name][0];
+  $('screen-sub').textContent = SCREEN_TITLES[name][1];
+  if (window.location.hash !== '#' + name) {
+    try { history.replaceState(null, '', '#' + name); } catch (e) { /* file:// */ }
+  }
+  window.scrollTo(0, 0);
+}
+
+// --- Derived data ----------------------------------------------------------
+
+function activePlan() {
+  var start = new Date();
+  return simulatePayoff(state.debts, state.extra, state.strategy, start);
+}
+
+function totalOwed() {
+  return state.debts.reduce(function (sum, d) { return sum + (Number(d.balance) || 0); }, 0);
+}
+
+function paidPercent(debt) {
+  var orig = Number(debt.originalBalance) || Number(debt.balance) || 0;
+  if (orig <= 0) { return 0; }
+  var pct = (orig - Number(debt.balance)) / orig * 100;
+  return Math.max(0, Math.min(100, Math.round(pct)));
+}
+
+// --- Rendering: Today ------------------------------------------------------
+
+function renderToday(plan) {
+  var s = safeToSpend(state);
+  $('t-safe').textContent = money0(s.safe);
+  var spareAfterExtra = s.safe - state.extra;
+  $('t-safe-sub').textContent = state.extra > 0
+    ? 'Nach deiner Extra-Zahlung von ' + money0(state.extra) + ' bleiben wirklich ' + money0(spareAfterExtra) + ' übrig.'
+    : 'Im Moment ist nichts für Extra-Zahlungen zurückgelegt.';
+  var w = $('t-warning');
+  if (s.safe < 0) {
+    w.textContent = 'Du gibst ' + money0(-s.safe) + ' mehr aus, als du verdienst. Senke ein Budget, ein Sparziel oder eine Fixkosten-Position — sonst hält der Plan nicht.';
+    w.style.display = 'block';
+  } else {
+    w.style.display = 'none';
+  }
+
+  var rows = [
+    { label: 'Einnahmen', hint: 'Monatlich', amt: '+' + money0(s.income), screen: 'income' },
+    { label: 'Fixkosten', hint: 'Wiederkehrend, monatlich', amt: '−' + money0(s.bills), screen: 'bills' },
+    { label: 'Budgets', hint: 'Ausgabenbudgets', amt: '−' + money0(s.envelopes), screen: 'envelopes' },
+    { label: 'Sparziele', hint: 'Jeden Monat zurückgelegt', amt: '−' + money0(s.goals), screen: 'goals' },
+    { label: 'Mindestraten', hint: 'Kleinste Zahlungen', amt: '−' + money0(s.minimums), screen: 'planner' }
+  ];
+  var wf = $('t-waterfall');
+  wf.innerHTML = '';
+  rows.forEach(function (r) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'wf-row';
+    b.innerHTML = '<span><span class="wf-label">' + esc(r.label) + '</span><br><span class="wf-hint">' + esc(r.hint) + '</span></span>' +
+      '<span class="wf-amt">' + esc(r.amt) + '</span>';
+    b.onclick = function () { showScreen(r.screen); };
+    wf.appendChild(b);
+  });
+  var total = document.createElement('div');
+  total.className = 'wf-row total';
+  total.innerHTML = '<span><span class="wf-label">Sicher übrig</span><br><span class="wf-hint">Was in diesem Monat übrig bleibt</span></span>' +
+    '<span class="wf-amt' + (s.safe < 0 ? ' neg' : '') + '">' + money0(s.safe) + '</span>';
+  wf.appendChild(total);
+
+  $('t-owed').textContent = money0(totalOwed());
+  $('t-date').textContent = (plan.finished && plan.debtFreeDate) ? plan.debtFreeDate : '—';
+
+  var unpaid = state.bills.filter(function (b) { return !b.paid; });
+  if (unpaid.length === 0) {
+    $('t-next-bill').textContent = state.bills.length ? 'Alles bezahlt ✓' : 'Noch keine Fixkosten';
+    $('t-next-bill-sub').textContent = state.bills.length ? 'In diesem Monat ist nichts mehr fällig.' : 'Füge deine ersten Fixkosten hinzu.';
+  } else {
+    unpaid.sort(function (a, b) { return (a.dueDay || 31) - (b.dueDay || 31); });
+    var nb = unpaid[0];
+    $('t-next-bill').textContent = nb.name + ' · ' + money0(nb.amount);
+    $('t-next-bill-sub').textContent = 'Fällig am ' + (nb.dueDay || '—') + '. · Noch ' + unpaid.length + ' Zahlung' + (unpaid.length > 1 ? 'en' : '') + ' offen.';
+  }
+
+  var paidBills = state.bills.filter(function (b) { return b.paid; }).length;
+  var envLeft = totalEnvelopeBudgets(state.envelopes) - totalEnvelopeSpent(state.envelopes);
+  var glance = $('t-glance');
+  glance.innerHTML = '';
+  [
+    'Fixkosten: ' + paidBills + ' von ' + state.bills.length + ' in diesem Monat bezahlt.',
+    'Budgets: noch ' + money0(Math.max(0, envLeft)) + ' übrig in ' + state.envelopes.length + ' Budget' + (state.envelopes.length === 1 ? '' : 's') + '.',
+    'Sparziele: bisher ' + money0(totalGoalSaved(state.goals)) + ' gespart.',
+    'Extra-Zahlung: ' + money0(state.extra) + ' pro Monat nach dem Plan „' + (state.strategy === 'snowball' ? 'kleinster Betrag zuerst' : 'höchster Zinssatz zuerst') + '“.'
+  ].forEach(function (line) {
+    var p = document.createElement('p');
+    p.className = 'empty';
+    p.style.margin = '4px 0';
+    p.textContent = line;
+    glance.appendChild(p);
+  });
+  $('side-date').textContent = (plan.finished && plan.debtFreeDate) ? plan.debtFreeDate : '—';
+}
+
+// --- Rendering: Planner (V1 debt screen) -----------------------------------
+
+function renderSummary(plan) {
+  var owed = totalOwed();
+  $('sum-owed').textContent = money0(owed);
+  if (state.debts.length === 0) {
+    $('sum-interest').textContent = '—';
+    $('sum-date').textContent = '—';
+    $('sum-next').textContent = 'Noch keine Schulden hinzugefügt.';
+    $('sum-next-sub').textContent = 'Füge unten deine erste Schuld hinzu, um deinen Plan zu sehen.';
+  } else if (!plan.finished) {
+    $('sum-interest').textContent = '—';
+    $('sum-date').textContent = '—';
+    $('sum-next').textContent = 'Plan kann nicht fertig werden';
+    $('sum-next-sub').textContent = 'Eine Rate deckt ihre Zinsen nicht. Erhöhe eine Rate oder lege extra dazu.';
+  } else {
+    $('sum-interest').textContent = money0(plan.totalInterest);
+    $('sum-date').textContent = plan.debtFreeDate || '—';
+    var next = nextDebtGone(plan.clearDates, state.debts);
+    if (next) {
+      $('sum-next').textContent = next.name + ' — weg bis ' + next.clear;
+      $('sum-next-sub').textContent = 'Dann geht ihre Rate von selbst zur nächsten Schuld.';
+    } else {
+      $('sum-next').textContent = '—';
+      $('sum-next-sub').textContent = '';
+    }
+  }
+  $('sample-banner').style.display = state.isSample ? 'flex' : 'none';
+}
+
+function renderDebts(plan) {
+  var wrap = $('debt-list');
+  wrap.innerHTML = '';
+  if (state.debts.length === 0) {
+    wrap.innerHTML = '<p class="empty">Noch keine Schulden. Füge oben eine hinzu — dein Plan erscheint hier.</p>';
+    return;
+  }
+  var typeLabel = { card: 'Kreditkarte', loan: 'Kredit', other: 'Sonstige' };
+  state.debts.forEach(function (d) {
+    var card = document.createElement('div');
+    card.className = 'debt-card';
+    var pct = paidPercent(d);
+    var clearBy = plan.clearDates[d.id] || '—';
+    var due = d.dueDay ? ('Fällig am ' + d.dueDay + '.') : 'Kein Fälligkeitstag festgelegt';
+    card.innerHTML =
+      '<div class="debt-head"><div><div class="debt-name">' + esc(d.name) + '</div>' +
+      '<span class="badge">' + esc(typeLabel[d.type] || 'Sonstige') + '</span></div>' +
+      '<div class="debt-balance">' + money(d.balance) + '</div></div>' +
+      '<div class="debt-meta"><span>' + Number(d.apr).toLocaleString('de-DE') + ' % Zinsen</span><span>' + money(d.payment) + ' / Monat</span><span>' + esc(due) + '</span></div>' +
+      '<div class="progress"><div class="progress-fill" style="width:' + pct + '%"></div></div>' +
+      '<div class="debt-meta"><span>' + pct + ' % abbezahlt</span><span>Abbezahlt bis: <strong>' + esc(clearBy) + '</strong></span></div>' +
+      '<div class="debt-actions">' +
+      '<button class="btn small" data-edit="' + d.id + '">Bearbeiten</button>' +
+      '<button class="btn small danger" data-remove="' + d.id + '">Entfernen</button>' +
+      '</div>' +
+      '<div class="edit-form" id="edit-' + d.id + '" style="display:none"></div>';
+    wrap.appendChild(card);
+  });
+}
+
+function renderRecordForm() {
+  var sel = $('pay-debt');
+  sel.innerHTML = '';
+  if (state.debts.length === 0) {
+    var opt = document.createElement('option');
+    opt.textContent = 'Zuerst eine Schuld hinzufügen';
+    sel.appendChild(opt);
+    sel.disabled = true;
+  } else {
+    sel.disabled = false;
+    state.debts.forEach(function (d) {
+      var opt = document.createElement('option');
+      opt.value = d.id;
+      opt.textContent = d.name + ' — noch ' + money(d.balance) + ' offen';
+      sel.appendChild(opt);
+    });
+  }
+  $('pay-date').value = todayISO();
+}
+
+function renderRecentHistory() {
+  var wrap = $('history-recent');
+  wrap.innerHTML = '';
+  var recent = state.history.slice().sort(function (a, b) { return (b.date + b.id) < (a.date + a.id) ? -1 : 1; }).slice(0, 5);
+  if (recent.length === 0) {
+    wrap.innerHTML = '<p class="empty">Noch keine Zahlungen erfasst. Erfasse eine Zahlung, sobald du sie leistest.</p>';
+    return;
+  }
+  recent.forEach(function (h) {
+    var div = document.createElement('div');
+    div.className = 'history-item';
+    div.innerHTML = '<div><strong>' + money(h.amount) + '</strong> an ' + esc(h.debtName) +
+      ' <span class="muted">· ' + esc(h.date) + (h.note ? ' · ' + esc(h.note) : '') + '</span></div>';
+    wrap.appendChild(div);
+  });
+}
+
+// --- Rendering: Payoff plan -------------------------------------------------
+
+function renderStrategy() {
+  var start = new Date();
+  var snow = simulatePayoff(state.debts, state.extra, 'snowball', start);
+  var aval = simulatePayoff(state.debts, state.extra, 'avalanche', start);
+  var same = state.debts.length === 0 ||
+    (snow.debtFreeDate === aval.debtFreeDate && Math.abs(snow.totalInterest - aval.totalInterest) < 0.5);
+
+  function fill(prefix, plan) {
+    $(prefix + '-date').textContent = plan.finished && plan.debtFreeDate ? plan.debtFreeDate : '—';
+    $(prefix + '-interest').textContent = plan.finished ? money0(plan.totalInterest) + ' Zinsen' : '—';
+    $(prefix + '-months').textContent = plan.finished ? plan.months + ' Monate' : 'Plan kann nicht fertig werden';
+  }
+  fill('snow', snow);
+  fill('aval', aval);
+  $('plan-snow').classList.toggle('selected', state.strategy === 'snowball');
+  $('plan-aval').classList.toggle('selected', state.strategy === 'avalanche');
+  $('plan-same-note').style.display = same && state.debts.length > 0 ? 'block' : 'none';
+  $('extra-input').value = state.extra;
+  $('s-extra').value = state.extra;
+  $('s-strategy').value = state.strategy;
+}
+
+function renderPhases(plan) {
+  var wrap = $('phases-list');
+  wrap.innerHTML = '';
+  if (state.debts.length === 0 || !plan.finished || plan.phases.length === 0) {
+    wrap.innerHTML = '<p class="empty">Deine Tilgungsphasen erscheinen hier, sobald du Schulden hinzufügst.</p>';
+    return;
+  }
+  plan.phases.forEach(function (p) {
+    var div = document.createElement('div');
+    div.className = 'phase';
+    var range = p.start === p.end ? p.start : (p.start + ' – ' + p.end);
+    div.innerHTML = '<strong>' + money(p.amount) + ' / Monat</strong> für ' + esc(p.targetName) +
+      ' <span class="muted">(' + esc(range) + ')</span>';
+    wrap.appendChild(div);
+  });
+}
+
+function renderSchedule(plan) {
+  var wrap = $('schedule-wrap');
+  if (state.debts.length === 0) {
+    wrap.innerHTML = '<p class="empty">Füge eine Schuld hinzu, um deinen Monatsplan zu sehen.</p>';
+    return;
+  }
+  if (!plan.finished) {
+    wrap.innerHTML = '<p class="empty">Der Plan kann mit den aktuellen Raten nicht fertig werden — eine Rate deckt ihre Zinsen nicht.</p>';
+    return;
+  }
+  var table = document.createElement('table');
+  table.className = 'schedule';
+  var thead = document.createElement('thead');
+  var headRow = document.createElement('tr');
+  headRow.innerHTML = '<th>Monat</th>' + plan.ordered.map(function (d) {
+    return '<th>' + esc(d.name) + '</th>';
+  }).join('') + '<th>Gesamt</th><th></th>';
+  thead.appendChild(headRow);
+  table.appendChild(thead);
+  var tbody = document.createElement('tbody');
+  var byId = {};
+  state.debts.forEach(function (d) { byId[d.id] = d; });
+  plan.schedule.forEach(function (row) {
+    var tr = document.createElement('tr');
+    var cells = '<td><strong>' + esc(row.month) + '</strong></td>';
+    plan.ordered.forEach(function (d) {
+      var paid = row.payments[d.id] || 0;
+      cells += '<td>' + (paid > 0 ? money(paid) : '—') + '</td>';
+    });
+    cells += '<td><strong>' + money(row.total) + '</strong></td>';
+    var notes = row.cleared.map(function (id) { return esc(byId[id] ? byId[id].name : '') + ' weg ✓'; }).join(', ');
+    cells += '<td class="cleared-note">' + notes + '</td>';
+    tr.innerHTML = cells;
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+  wrap.innerHTML = '';
+  wrap.appendChild(table);
+}
+
+function renderWarning(plan) {
+  var w = $('plan-warning');
+  if (plan.warning) {
+    w.textContent = plan.warning;
+    w.style.display = 'block';
+  } else {
+    w.style.display = 'none';
+  }
+}
+
+// --- Rendering: Bills ------------------------------------------------------
+
+function renderBills() {
+  var total = totalBills(state.bills);
+  var paidTotal = state.bills.filter(function (b) { return b.paid; }).reduce(function (s, b) { return s + Number(b.amount); }, 0);
+  $('b-total').textContent = money0(total);
+  $('b-paid').textContent = money0(paidTotal);
+  $('b-paid-sub').textContent = state.bills.filter(function (b) { return b.paid; }).length + ' von ' + state.bills.length + ' bezahlt.';
+  $('b-unpaid').textContent = money0(total - paidTotal);
+  var wrap = $('bill-list');
+  wrap.innerHTML = '';
+  if (state.bills.length === 0) {
+    wrap.innerHTML = '<p class="empty">Noch keine Fixkosten. Füge die hinzu, die jeden Monat wiederkommen.</p>';
+    return;
+  }
+  var sorted = state.bills.slice().sort(function (a, b) { return (a.dueDay || 31) - (b.dueDay || 31); });
+  sorted.forEach(function (b) {
+    var card = document.createElement('div');
+    card.className = 'row-card';
+    card.innerHTML =
+      '<div class="debt-head"><div><div class="debt-name">' + esc(b.name) + '</div>' +
+      '<span class="badge' + (b.paid ? ' done' : '') + '">' + (b.paid ? 'Bezahlt ✓' : 'Fällig am ' + (b.dueDay || '—') + '.') + '</span></div>' +
+      '<div class="debt-balance">' + money(b.amount) + '</div></div>' +
+      '<div class="debt-actions">' +
+      '<button class="btn small' + (b.paid ? ' ghost' : '') + '" data-bill-paid="' + b.id + '">' + (b.paid ? 'Als offen markieren' : 'Als bezahlt markieren') + '</button>' +
+      '<button class="btn small" data-bill-edit="' + b.id + '">Bearbeiten</button>' +
+      '<button class="btn small danger" data-bill-remove="' + b.id + '">Entfernen</button>' +
+      '</div>' +
+      '<div class="edit-form" id="billedit-' + b.id + '" style="display:none"></div>';
+    wrap.appendChild(card);
+  });
+}
+
+// --- Rendering: Money in ---------------------------------------------------
+
+function renderIncome() {
+  var total = totalMonthlyIncome(state.income);
+  $('i-total').textContent = money0(total);
+  var weekly = state.income.filter(function (i) { return i.frequency === 'weekly'; });
+  $('i-sub').textContent = weekly.length
+    ? 'Wöchentliches Einkommen wird als × 52 ÷ 12 gerechnet, damit es zu einem Monatsbudget passt.'
+    : 'Füge ein wöchentliches Einkommen hinzu — es wird als × 52 ÷ 12 gerechnet.';
+  var wrap = $('income-list');
+  wrap.innerHTML = '';
+  if (state.income.length === 0) {
+    wrap.innerHTML = '<p class="empty">Noch keine Einnahmen. Füge dein Gehalt oder deinen Nebenjob hinzu.</p>';
+    return;
+  }
+  state.income.forEach(function (i) {
+    var monthly = incomeMonthly(i);
+    var card = document.createElement('div');
+    card.className = 'row-card';
+    card.innerHTML =
+      '<div class="debt-head"><div><div class="debt-name">' + esc(i.name) + '</div>' +
+      '<span class="badge">' + (i.frequency === 'weekly' ? 'Wöchentlich · ' + money(i.amount) + ' pro Woche' : 'Monatlich') + '</span></div>' +
+      '<div class="debt-balance">' + money(monthly) + '<span class="muted" style="font-size:0.85rem"> / Monat</span></div></div>' +
+      '<div class="debt-actions">' +
+      '<button class="btn small" data-inc-edit="' + i.id + '">Bearbeiten</button>' +
+      '<button class="btn small danger" data-inc-remove="' + i.id + '">Entfernen</button>' +
+      '</div>' +
+      '<div class="edit-form" id="incedit-' + i.id + '" style="display:none"></div>';
+    wrap.appendChild(card);
+  });
+}
+
+// --- Rendering: Goals ------------------------------------------------------
+
+function renderGoals() {
+  $('g-total-saved').textContent = money0(totalGoalSaved(state.goals));
+  var targetTotal = state.goals.reduce(function (s, g) { return s + (Number(g.target) || 0); }, 0);
+  $('g-total-sub').textContent = state.goals.length ? ('Von ' + money0(targetTotal) + ' Zielbetrag.') : 'Füge dein erstes Sparziel hinzu.';
+  $('g-total-monthly').textContent = money0(totalGoalMonthly(state.goals));
+  var wrap = $('goal-list');
+  wrap.innerHTML = '';
+  if (state.goals.length === 0) {
+    wrap.innerHTML = '<p class="empty">Noch keine Sparziele. Wofür sparst du?</p>';
+    return;
+  }
+  state.goals.forEach(function (g) {
+    var target = Math.max(0, Number(g.target) || 0);
+    var saved = Math.max(0, Number(g.saved) || 0);
+    var pct = target > 0 ? Math.min(100, Math.round(saved / target * 100)) : 0;
+    var card = document.createElement('div');
+    card.className = 'row-card';
+    card.innerHTML =
+      '<div class="debt-head"><div><div class="debt-name">' + esc(g.name) + '</div>' +
+      '<span class="badge' + (saved >= target && target > 0 ? ' gold' : '') + '">' + (saved >= target && target > 0 ? 'Erreicht ✓' : pct + ' % erreicht') + '</span></div>' +
+      '<div class="debt-balance">' + money(saved) + '<span class="muted" style="font-size:0.9rem"> von ' + money(target) + '</span></div></div>' +
+      '<div class="progress"><div class="progress-fill gold" style="width:' + pct + '%"></div></div>' +
+      '<div class="debt-meta"><span>' + money(g.monthly || 0) + ' pro Monat zurückgelegt</span><span>Noch ' + money(Math.max(0, target - saved)) + ' bis zum Ziel</span></div>' +
+      '<div class="debt-actions">' +
+      '<input type="number" id="ga-amount-' + g.id + '" min="0.01" step="0.01" placeholder="Betrag €…" style="max-width:150px">' +
+      '<button class="btn small" data-goal-add="' + g.id + '">Geld hinzufügen</button>' +
+      '<button class="btn small" data-goal-edit="' + g.id + '">Bearbeiten</button>' +
+      '<button class="btn small danger" data-goal-remove="' + g.id + '">Entfernen</button>' +
+      '</div>' +
+      '<div class="edit-form" id="goaledit-' + g.id + '" style="display:none"></div>';
+    wrap.appendChild(card);
+  });
+}
+
+// --- Rendering: Payments ---------------------------------------------------
+
+function renderHistory() {
+  var total = state.history.reduce(function (s, h) { return s + (Number(h.amount) || 0); }, 0);
+  $('hist-total').textContent = money0(total);
+  $('hist-count').textContent = state.history.length + ' Zahlung' + (state.history.length === 1 ? '' : 'en') + ' erfasst.';
+  var stamp = currentStamp();
+  var thisMonth = state.history.filter(function (h) { return (h.date || '').slice(0, 7) === stamp; })
+    .reduce(function (s, h) { return s + (Number(h.amount) || 0); }, 0);
+  $('hist-month').textContent = money0(thisMonth);
+  $('hist-month-sub').textContent = 'Im Monat ' + stamp + '.';
+  var wrap = $('history-list');
+  wrap.innerHTML = '';
+  if (state.history.length === 0) {
+    wrap.innerHTML = '<p class="empty">Noch keine Zahlungen erfasst. Erfasse eine Zahlung, sobald du sie leistest.</p>';
+    return;
+  }
+  var sorted = state.history.slice().sort(function (a, b) { return (b.date + b.id) < (a.date + a.id) ? -1 : 1; });
+  sorted.forEach(function (h) {
+    var div = document.createElement('div');
+    div.className = 'history-item';
+    div.innerHTML = '<div><strong>' + money(h.amount) + '</strong> an ' + esc(h.debtName) +
+      ' <span class="muted">· ' + esc(h.date) + (h.note ? ' · ' + esc(h.note) : '') + '</span></div>' +
+      '<div class="history-actions">' +
+      '<button class="btn small" data-hist-edit="' + h.id + '">Bearbeiten</button>' +
+      '<button class="btn small danger" data-hist-remove="' + h.id + '">Entfernen</button>' +
+      '</div>' +
+      '<div class="edit-form" id="hist-edit-' + h.id + '" style="display:none"></div>';
+    wrap.appendChild(div);
+  });
+}
+
+// --- Rendering: Envelopes --------------------------------------------------
+
+function renderEnvelopes() {
+  var budget = totalEnvelopeBudgets(state.envelopes);
+  var spent = totalEnvelopeSpent(state.envelopes);
+  $('e-total-budget').textContent = money0(budget);
+  $('e-total-spent').textContent = money0(spent);
+  $('e-total-left').textContent = money0(Math.max(0, budget - spent));
+  var wrap = $('envelope-list');
+  wrap.innerHTML = '';
+  if (state.envelopes.length === 0) {
+    wrap.innerHTML = '<p class="empty">Noch keine Budgets. Lege für jede Ausgabenart eins an.</p>';
+    return;
+  }
+  state.envelopes.forEach(function (e) {
+    var b = Math.max(0, Number(e.budget) || 0);
+    var sp = Math.max(0, Number(e.spent) || 0);
+    var left = b - sp;
+    var pct = b > 0 ? Math.min(100, Math.round(sp / b * 100)) : 0;
+    var card = document.createElement('div');
+    card.className = 'row-card';
+    card.innerHTML =
+      '<div class="debt-head"><div><div class="debt-name">' + esc(e.name) + '</div>' +
+      '<span class="badge' + (left < 0 ? ' gold' : '') + '">' + (left < 0 ? money(-left) + ' über dem Budget' : money(left) + ' übrig') + '</span></div>' +
+      '<div class="debt-balance">' + money(sp) + '<span class="muted" style="font-size:0.9rem"> of ' + money(b) + '</span></div></div>' +
+      '<div class="progress"><div class="progress-fill' + (left < 0 ? ' gold' : '') + '" style="width:' + pct + '%"></div></div>' +
+      '<div class="debt-actions">' +
+      '<input type="number" id="es-amount-' + e.id + '" min="0.01" step="0.01" placeholder="Ausgegeben €…" style="max-width:150px">' +
+      '<button class="btn small" data-env-spend="' + e.id + '">Ausgabe erfassen</button>' +
+      '<button class="btn small ghost" data-env-reset="' + e.id + '">Monat zurücksetzen</button>' +
+      '<button class="btn small" data-env-edit="' + e.id + '">Bearbeiten</button>' +
+      '<button class="btn small danger" data-env-remove="' + e.id + '">Entfernen</button>' +
+      '</div>' +
+      '<div class="edit-form" id="envedit-' + e.id + '" style="display:none"></div>';
+    wrap.appendChild(card);
+  });
+}
+
+// --- Rendering: Milestones -------------------------------------------------
+
+function renderMilestones(plan) {
+  var list = computeMilestones(state.debts, plan, state.goals, new Date());
+  var wrap = $('milestone-list');
+  wrap.innerHTML = '';
+  if (list.length === 0) {
+    wrap.innerHTML = '<p class="empty">Füge eine Schuld oder ein Sparziel hinzu, dann erscheinen hier deine Meilensteine.</p>';
+    return;
+  }
+  list.forEach(function (m) {
+    var div = document.createElement('div');
+    div.className = 'milestone' + (m.reached ? ' reached' : '');
+    div.innerHTML =
+      '<div class="dot">' + (m.reached ? '✓' : '○') + '</div>' +
+      '<div><div class="m-title">' + esc(m.title) + '</div>' +
+      '<div class="m-detail">' + esc(m.detail) + '</div></div>' +
+      '<div class="m-date">' + esc(m.date || (m.reached ? 'Erreicht' : '—')) + '</div>';
+    wrap.appendChild(div);
+  });
+}
+
+// --- Rendering: Settings ---------------------------------------------------
+
+function renderSettings() {
+  $('s-currency').value = state.currency;
+}
+
+function renderAll() {
+  rolloverMonth();
+  var plan = activePlan();
+  renderToday(plan);
+  renderSummary(plan);
+  renderStrategy();
+  renderDebts(plan);
+  renderPhases(plan);
+  renderSchedule(plan);
+  renderHistory();
+  renderRecentHistory();
+  renderRecordForm();
+  renderWarning(plan);
+  renderBills();
+  renderIncome();
+  renderGoals();
+  renderEnvelopes();
+  renderMilestones(plan);
+  renderSettings();
+}
+
+// --- Mutations: debts & payments (V1, kept) ---------------------------------
+
+function findDebt(id) {
+  var found = null;
+  state.debts.forEach(function (d) { if (d.id === id) { found = d; } });
+  return found;
+}
+
+function addDebt(data) {
+  snapshot();
+  state.debts.push({
+    id: uid(), name: data.name, type: data.type,
+    balance: data.balance, apr: data.apr, payment: data.payment,
+    dueDay: data.dueDay, originalBalance: data.balance, isSample: false
+  });
+  state.isSample = false;
+  saveState();
+  renderAll();
+  showUndoToast('Schuld hinzugefügt.');
+}
+
+function updateDebt(id, data) {
+  var d = findDebt(id);
+  if (!d) { return; }
+  snapshot();
+  var oldBalance = d.balance;
+  d.name = data.name;
+  d.type = data.type;
+  d.balance = data.balance;
+  d.apr = data.apr;
+  d.payment = data.payment;
+  d.dueDay = data.dueDay;
+  if (data.balance > (Number(d.originalBalance) || 0)) { d.originalBalance = data.balance; }
+  if (data.balance < oldBalance && (Number(d.originalBalance) || 0) === oldBalance) {
+    d.originalBalance = data.balance;
+  }
+  saveState();
+  renderAll();
+  showUndoToast('Schuld aktualisiert.');
+}
+
+function removeDebt(id) {
+  var d = findDebt(id);
+  if (!d) { return; }
+  snapshot();
+  state.debts = state.debts.filter(function (x) { return x.id !== id; });
+  if (state.debts.length === 0) { state.isSample = false; }
+  saveState();
+  renderAll();
+  showUndoToast('„' + d.name + '“ entfernt.');
+}
+
+function recordPayment(debtId, amount, date, note) {
+  var d = findDebt(debtId);
+  if (!d) { return; }
+  snapshot();
+  amount = Math.min(amount, d.balance);
+  d.balance = Math.max(0, d.balance - amount);
+  state.history.push({ id: uid(), debtId: debtId, debtName: d.name, amount: amount, date: date, note: note || '' });
+  saveState();
+  renderAll();
+  showUndoToast(money(amount) + ' für ' + d.name + ' erfasst.');
+}
+
+function updateHistory(id, amount, date, note) {
+  var h = null;
+  state.history.forEach(function (x) { if (x.id === id) { h = x; } });
+  if (!h) { return; }
+  var d = findDebt(h.debtId);
+  snapshot();
+  var delta = amount - h.amount;
+  if (d) { d.balance = Math.max(0, d.balance - delta); }
+  h.amount = amount;
+  h.date = date;
+  h.note = note || '';
+  saveState();
+  renderAll();
+  showUndoToast('Zahlung aktualisiert.');
+}
+
+function removeHistory(id) {
+  var h = null;
+  state.history.forEach(function (x) { if (x.id === id) { h = x; } });
+  if (!h) { return; }
+  var d = findDebt(h.debtId);
+  snapshot();
+  if (d) { d.balance = d.balance + h.amount; }
+  state.history = state.history.filter(function (x) { return x.id !== id; });
+  saveState();
+  renderAll();
+  showUndoToast('Zahlung entfernt — Betrag wiederhergestellt.');
+}
+
+function setExtra(value) {
+  state.extra = Math.max(0, Math.round(Number(value) || 0));
+  saveState();
+  renderAll();
+}
+
+function setStrategy(strategy) {
+  if (state.strategy === strategy) { return; }
+  snapshot();
+  state.strategy = strategy;
+  saveState();
+  renderAll();
+}
+
+function startFresh() {
+  snapshot();
+  state = blankState();
+  saveState();
+  renderAll();
+  showUndoToast('Alles gelöscht. Trage deine eigenen Zahlen ein.');
+}
+
+function restoreSample() {
+  snapshot();
+  state = defaultState();
+  saveState();
+  renderAll();
+  showUndoToast('Beispieldaten sind zurück.');
+}
+
+// --- Mutations: bills / income / goals / envelopes --------------------------
+
+function findIn(list, id) {
+  var found = null;
+  list.forEach(function (x) { if (x.id === id) { found = x; } });
+  return found;
+}
+
+function addBill(data) {
+  snapshot();
+  state.bills.push({ id: uid(), name: data.name, amount: data.amount, dueDay: data.dueDay, paid: false, paidMonth: null });
+  state.isSample = false;
+  saveState(); renderAll();
+  showUndoToast('Fixkosten hinzugefügt.');
+}
+
+function updateBill(id, data) {
+  var b = findIn(state.bills, id);
+  if (!b) { return; }
+  snapshot();
+  b.name = data.name; b.amount = data.amount; b.dueDay = data.dueDay;
+  saveState(); renderAll();
+  showUndoToast('Fixkosten aktualisiert.');
+}
+
+function removeBill(id) {
+  var b = findIn(state.bills, id);
+  if (!b) { return; }
+  snapshot();
+  state.bills = state.bills.filter(function (x) { return x.id !== id; });
+  saveState(); renderAll();
+  showUndoToast('„' + b.name + '“ entfernt.');
+}
+
+function toggleBillPaid(id) {
+  var b = findIn(state.bills, id);
+  if (!b) { return; }
+  snapshot();
+  b.paid = !b.paid;
+  b.paidMonth = b.paid ? currentStamp() : null;
+  saveState(); renderAll();
+  showUndoToast(b.paid ? ('„' + b.name + '“ als bezahlt markiert.') : ('„' + b.name + '“ als offen markiert.'));
+}
+
+function addIncome(data) {
+  snapshot();
+  state.income.push({ id: uid(), name: data.name, amount: data.amount, frequency: data.frequency });
+  state.isSample = false;
+  saveState(); renderAll();
+  showUndoToast('Einnahme hinzugefügt.');
+}
+
+function updateIncome(id, data) {
+  var i = findIn(state.income, id);
+  if (!i) { return; }
+  snapshot();
+  i.name = data.name; i.amount = data.amount; i.frequency = data.frequency;
+  saveState(); renderAll();
+  showUndoToast('Einnahme aktualisiert.');
+}
+
+function removeIncome(id) {
+  var i = findIn(state.income, id);
+  if (!i) { return; }
+  snapshot();
+  state.income = state.income.filter(function (x) { return x.id !== id; });
+  saveState(); renderAll();
+  showUndoToast('„' + i.name + '“ entfernt.');
+}
+
+function addGoal(data) {
+  snapshot();
+  state.goals.push({ id: uid(), name: data.name, target: data.target, saved: data.saved, monthly: data.monthly });
+  state.isSample = false;
+  saveState(); renderAll();
+  showUndoToast('Sparziel hinzugefügt.');
+}
+
+function updateGoal(id, data) {
+  var g = findIn(state.goals, id);
+  if (!g) { return; }
+  snapshot();
+  g.name = data.name; g.target = data.target; g.saved = data.saved; g.monthly = data.monthly;
+  saveState(); renderAll();
+  showUndoToast('Sparziel aktualisiert.');
+}
+
+function removeGoal(id) {
+  var g = findIn(state.goals, id);
+  if (!g) { return; }
+  snapshot();
+  state.goals = state.goals.filter(function (x) { return x.id !== id; });
+  saveState(); renderAll();
+  showUndoToast('„' + g.name + '“ entfernt.');
+}
+
+function addToGoal(id, amount) {
+  var g = findIn(state.goals, id);
+  if (!g || !(amount > 0)) { return; }
+  snapshot();
+  g.saved = Math.max(0, Number(g.saved) || 0) + amount;
+  saveState(); renderAll();
+  var done = Number(g.saved) >= Number(g.target) && Number(g.target) > 0;
+  showUndoToast(money(amount) + ' zu ' + g.name + ' hinzugefügt' + (done ? ' — Sparziel erreicht! ✓' : '.'));
+}
+
+function addEnvelope(data) {
+  snapshot();
+  state.envelopes.push({ id: uid(), name: data.name, budget: data.budget, spent: 0, spentMonth: currentStamp() });
+  state.isSample = false;
+  saveState(); renderAll();
+  showUndoToast('Budget hinzugefügt.');
+}
+
+function updateEnvelope(id, data) {
+  var e = findIn(state.envelopes, id);
+  if (!e) { return; }
+  snapshot();
+  e.name = data.name; e.budget = data.budget;
+  saveState(); renderAll();
+  showUndoToast('Budget aktualisiert.');
+}
+
+function removeEnvelope(id) {
+  var e = findIn(state.envelopes, id);
+  if (!e) { return; }
+  snapshot();
+  state.envelopes = state.envelopes.filter(function (x) { return x.id !== id; });
+  saveState(); renderAll();
+  showUndoToast('„' + e.name + '“ entfernt.');
+}
+
+function logEnvelopeSpending(id, amount) {
+  var e = findIn(state.envelopes, id);
+  if (!e || !(amount > 0)) { return; }
+  snapshot();
+  if (e.spentMonth !== currentStamp()) { e.spent = 0; e.spentMonth = currentStamp(); }
+  e.spent = Math.max(0, Number(e.spent) || 0) + amount;
+  saveState(); renderAll();
+  var left = Number(e.budget) - Number(e.spent);
+  showUndoToast(money(amount) + ' aus ' + e.name + ' ausgegeben' + (left < 0 ? ' — ' + money(-left) + ' über dem Budget.' : ' — noch ' + money(left) + ' übrig.'));
+}
+
+function resetEnvelope(id) {
+  var e = findIn(state.envelopes, id);
+  if (!e) { return; }
+  snapshot();
+  e.spent = 0;
+  e.spentMonth = currentStamp();
+  saveState(); renderAll();
+  showUndoToast('„' + e.name + '“ für diesen Monat neu gestartet.');
+}
+
+// --- Tools -----------------------------------------------------------------
+
+function showToolResult(id, html) {
+  var el = $(id);
+  el.innerHTML = html;
+  el.classList.add('show');
+}
+
+function runOneOff() {
+  var amount = parseFloat($('oo-amount').value);
+  if (isNaN(amount) || amount <= 0) { showToast('Gib zuerst einen Extra-Betrag ein.'); return; }
+  if (state.debts.length === 0) { showToast('Füge zuerst eine Schuld hinzu.'); return; }
+  var res = simulateOneOff(state.debts, state.extra, state.strategy, new Date(), amount);
+  if (!res.withOneOff || !res.withOneOff.finished) {
+    showToolResult('oo-result', 'Diese Einmalzahlung bringt den Plan nicht zu Ende — eine Rate deckt immer noch ihre Zinsen nicht. Erhöhe eine Rate oder lege extra dazu.');
+    return;
+  }
+  showToolResult('oo-result',
+    '<div class="big-line">Zahle einmalig ' + money(amount) + ' für ' + esc(res.targetName) + ' → schuldenfrei ' +
+    res.monthsSooner + ' Monat' + (res.monthsSooner === 1 ? '' : 'e') + ' früher.</div>' +
+    'Du würdest <strong>' + money(res.interestSaved) + '</strong> Zinsen sparen.<br>' +
+    'Neues Datum für schuldenfrei: <strong>' + esc(res.withOneOff.debtFreeDate || '—') + '</strong> (vorher ' + esc(res.base.debtFreeDate || '—') + ').');
+}
+
+function runTargetDate() {
+  var month = parseInt($('td-month').value, 10);
+  var year = parseInt($('td-year').value, 10);
+  if (isNaN(month) || isNaN(year)) { showToast('Wähle einen Monat und ein Jahr.'); return; }
+  if (state.debts.length === 0) { showToast('Füge zuerst eine Schuld hinzu.'); return; }
+  var res = solveTargetDate(state.debts, state.strategy, new Date(), year, month);
+  var months = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+  var label = months[month] + ' ' + year;
+  if (!res.feasible && res.reason === 'past') {
+    showToolResult('td-result', label + ' ist schon vorbei. Wähle einen Monat in der Zukunft.');
+    return;
+  }
+  if (!res.feasible && res.reason === 'cannot-finish') {
+    showToolResult('td-result', 'Dein Plan kann so nicht fertig werden — eine Rate deckt ihre Zinsen nicht. Erhöhe zuerst eine Rate.');
+    return;
+  }
+  if (!res.feasible) {
+    showToolResult('td-result', 'Selbst eine sehr große Extra-Zahlung schafft ' + esc(label) + ' nicht — das ist für diese Schulden zu bald.');
+    return;
+  }
+  if (res.reason === 'already') {
+    showToolResult('td-result',
+      '<div class="big-line">Du bist schon auf Kurs für ' + esc(label) + ' — kein Extra nötig.</div>' +
+      'Dein aktueller Plan endet ' + esc(res.debtFreeDate || '—') + ' mit ' + money0(state.extra) + ' extra pro Monat.');
+    return;
+  }
+  showToolResult('td-result',
+    '<div class="big-line">Um bis ' + esc(label) + ' schuldenfrei zu sein: ' + money0(res.extraNeeded) + ' extra pro Monat.</div>' +
+    'Das sind ' + money0(Math.max(0, res.extraNeeded - state.extra)) + ' mehr als deine aktuellen ' + money0(state.extra) + ' pro Monat.<br>' +
+    'Zinsen gesamt in diesem Plan: <strong>' + money(res.totalInterest) + '</strong> (jetzt: ' + money(res.baseInterest) + ').');
+}
+
+function runSkipMonth() {
+  if (state.debts.length === 0) { showToast('Füge zuerst eine Schuld hinzu.'); return; }
+  if (state.extra <= 0) { showToolResult('sk-result', 'Du hast keine Extra-Zahlung zum Aussetzen — lege zuerst einen Extra-Betrag fest.'); return; }
+  var res = simulateSkipMonth(state.debts, state.extra, state.strategy, new Date(), 0);
+  if (!res.skipped) {
+    showToolResult('sk-result', 'Nichts auszusetzen — dein Plan ist schon fertig oder fast am Ziel.');
+    return;
+  }
+  showToolResult('sk-result',
+    '<div class="big-line">Die Extra-Zahlung von ' + money0(state.extra) + ' nächsten Monat auszulassen kostet ' + money(res.interestCost) + ' mehr Zinsen.</div>' +
+    'Das Datum für schuldenfrei verschiebt sich auf <strong>' + esc(res.debtFreeDate || '—') + '</strong>' +
+    (res.monthsLater > 0 ? ' — ' + res.monthsLater + ' Monat' + (res.monthsLater === 1 ? '' : 'e') + ' später.' : ' — derselbe Monat, nur ein bisschen mehr Zinsen.') +
+    '<br>Ausgesetzter Monat: ' + esc(res.skipped.skipMonth) + '.');
+}
+
+function runBalanceTransfer() {
+  var balance = parseFloat($('bt-balance').value);
+  var apr = parseFloat($('bt-apr').value);
+  var payment = parseFloat($('bt-payment').value);
+  var fee = parseFloat($('bt-fee').value);
+  var intro = parseInt($('bt-intro').value, 10);
+  var newApr = parseFloat($('bt-newapr').value);
+  if ([balance, apr, payment, fee, intro, newApr].some(function (v) { return isNaN(v); }) || balance <= 0 || payment <= 0) {
+    showToast('Fülle alle Felder aus — Betrag und Rate müssen über null liegen.');
+    return;
+  }
+  var res = balanceTransfer({ balance: balance, currentApr: apr, payment: payment, feePct: fee, introMonths: intro, newApr: newApr, startDate: new Date() });
+  if (!res.valid) {
+    showToolResult('bt-result', 'Diese Karte kann mit ' + money0(payment) + ' pro Monat nicht abbezahlt werden — die Zinsen sind höher als die Rate. Erhöhe zuerst die Rate.');
+    return;
+  }
+  var verdict = res.saves > 0
+    ? '<div class="big-line">Ja — die Übertragung spart ' + money(res.saves) + '.</div>'
+    : (res.saves < 0
+      ? '<div class="big-line">Nein — die Übertragung kostet ' + money(-res.saves) + ' mehr.</div>'
+      : '<div class="big-line">Es kommt aufs Gleiche raus.</div>');
+  showToolResult('bt-result', verdict +
+    'Karte behalten: <strong>' + money(res.keepTotal) + '</strong> Zinsen über ' + res.keepMonths + ' Monate.<br>' +
+    'Übertragen: <strong>' + money(res.transferTotal) + '</strong> insgesamt — ' + money(res.transferFee) + ' Gebühr + ' + money(res.transferInterest) +
+    ' Zinsen nach der Startphase — über ' + res.transferMonths + ' Monate.<br>' +
+    '<span class="muted">Angenommen, dieselben ' + money0(payment) + ' pro Monat gehen so oder so an die Karte, und die Rate senkt den Betrag in den ' + intro + ' Startmonaten ohne Zinsen.</span>');
+}
+
+// --- Backup / CSV ----------------------------------------------------------
+
+function downloadFile(filename, content, mime) {
+  var blob = new Blob([content], { type: mime || 'text/plain' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+function exportBackup() {
+  downloadFile('haushaltsbuch-sicherung-' + todayISO() + '.json', JSON.stringify(state, null, 2), 'application/json');
+  showToast('Sicherung heruntergeladen.');
+}
+
+function importBackup(file) {
+  var reader = new FileReader();
+  reader.onload = function () {
+    try {
+      var parsed = JSON.parse(reader.result);
+      if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.debts)) {
+        showToast('Diese Datei sieht nicht wie eine Planer-Sicherung aus.');
+        return;
+      }
+      snapshot();
+      state = normalizeState(parsed);
+      saveState();
+      renderAll();
+      showUndoToast('Sicherung importiert.');
+    } catch (e) {
+      showToast('Diese Datei konnte nicht gelesen werden — sie ist keine gültige Sicherung.');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function csvCell(v) {
+  var s = String(v == null ? '' : v);
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+
+function exportScheduleCSV() {
+  var plan = activePlan();
+  if (state.debts.length === 0 || !plan.finished) { showToast('Es gibt noch keinen fertigen Plan zum Exportieren.'); return; }
+  var lines = [['Monat'].concat(plan.ordered.map(function (d) { return d.name; })).concat(['Gesamt', 'Zinsen', 'Abbezahlt']).map(csvCell).join(',')];
+  plan.schedule.forEach(function (row) {
+    var cells = [row.month];
+    plan.ordered.forEach(function (d) { cells.push((row.payments[d.id] || 0) > 0 ? (row.payments[d.id]).toFixed(2) : ''); });
+    cells.push(row.total.toFixed(2));
+    cells.push((row.interest || 0).toFixed(2));
+    var byId = {};
+    state.debts.forEach(function (d) { byId[d.id] = d.name; });
+    cells.push(row.cleared.map(function (id) { return byId[id] || ''; }).join('; '));
+    lines.push(cells.map(csvCell).join(','));
+  });
+  downloadFile('tilgungsplan-' + todayISO() + '.csv', lines.join('\n'), 'text/csv');
+  showToast('Plan heruntergeladen.');
+}
+
+function exportHistoryCSV() {
+  if (state.history.length === 0) { showToast('Noch keine Zahlungen erfasst.'); return; }
+  var lines = [['Datum', 'Schuld', 'Betrag', 'Notiz'].map(csvCell).join(',')];
+  state.history.slice().sort(function (a, b) { return (a.date + a.id) < (b.date + b.id) ? -1 : 1; }).forEach(function (h) {
+    lines.push([h.date, h.debtName, Number(h.amount).toFixed(2), h.note || ''].map(csvCell).join(','));
+  });
+  downloadFile('zahlungsverlauf-' + todayISO() + '.csv', lines.join('\n'), 'text/csv');
+  showToast('Zahlungsverlauf heruntergeladen.');
+}
+
+// --- Edit forms ------------------------------------------------------------
+
+function openDebtEdit(id) {
+  var d = findDebt(id);
+  if (!d) { return; }
+  var box = $('edit-' + id);
+  box.style.display = 'block';
+  box.innerHTML =
+    '<label>Name <input type="text" id="e-name-' + id + '" value="' + esc(d.name) + '" required></label>' +
+    '<label>Art <select id="e-type-' + id + '">' +
+    '<option value="card"' + (d.type === 'card' ? ' selected' : '') + '>Kreditkarte</option>' +
+    '<option value="loan"' + (d.type === 'loan' ? ' selected' : '') + '>Kredit</option>' +
+    '<option value="other"' + (d.type === 'other' ? ' selected' : '') + '>Sonstige</option></select></label>' +
+    '<label>Betrag (€) <input type="number" id="e-balance-' + id + '" min="0" step="0.01" value="' + d.balance + '" required></label>' +
+    '<label>Zinssatz (% pro Jahr) <input type="number" id="e-apr-' + id + '" min="0" step="0.01" value="' + d.apr + '" required></label>' +
+    '<label>Monatliche Rate (€) <input type="number" id="e-payment-' + id + '" min="0" step="0.01" value="' + d.payment + '" required></label>' +
+    '<label>Fällig am (Tag, optional) <input type="number" id="e-due-' + id + '" min="1" max="31" value="' + (d.dueDay || '') + '" placeholder="z. B. 15"></label>' +
+    '<div class="form-actions"><button class="btn" id="e-save-' + id + '">Speichern</button>' +
+    '<button class="btn ghost" id="e-cancel-' + id + '">Abbrechen</button></div>';
+  $('e-save-' + id).onclick = function () {
+    var name = $('e-name-' + id).value.trim();
+    var balance = parseFloat($('e-balance-' + id).value);
+    var apr = parseFloat($('e-apr-' + id).value);
+    var payment = parseFloat($('e-payment-' + id).value);
+    if (!name || isNaN(balance) || isNaN(apr) || isNaN(payment)) { showToast('Bitte Name, Betrag, Zinssatz und Rate ausfüllen.'); return; }
+    var dueRaw = $('e-due-' + id).value;
+    updateDebt(id, {
+      name: name, type: $('e-type-' + id).value, balance: balance, apr: apr,
+      payment: payment, dueDay: dueRaw === '' ? null : Math.max(1, Math.min(31, parseInt(dueRaw, 10)))
+    });
+  };
+  $('e-cancel-' + id).onclick = function () { box.style.display = 'none'; box.innerHTML = ''; };
+}
+
+function openHistoryEdit(id) {
+  var h = null;
+  state.history.forEach(function (x) { if (x.id === id) { h = x; } });
+  if (!h) { return; }
+  var box = $('hist-edit-' + id);
+  box.style.display = 'block';
+  box.innerHTML =
+    '<label>Betrag (€) <input type="number" id="he-amount-' + id + '" min="0.01" step="0.01" value="' + h.amount + '" required></label>' +
+    '<label>Datum <input type="date" id="he-date-' + id + '" value="' + esc(h.date) + '" required></label>' +
+    '<label>Notiz (optional) <input type="text" id="he-note-' + id + '" value="' + esc(h.note) + '"></label>' +
+    '<div class="form-actions"><button class="btn" id="he-save-' + id + '">Speichern</button>' +
+    '<button class="btn ghost" id="he-cancel-' + id + '">Abbrechen</button></div>';
+  $('he-save-' + id).onclick = function () {
+    var amount = parseFloat($('he-amount-' + id).value);
+    var date = $('he-date-' + id).value;
+    if (isNaN(amount) || amount <= 0 || !date) { showToast('Bitte einen Betrag und ein Datum eingeben.'); return; }
+    updateHistory(id, amount, date, $('he-note-' + id).value.trim());
+  };
+  $('he-cancel-' + id).onclick = function () { box.style.display = 'none'; box.innerHTML = ''; };
+}
+
+function openBillEdit(id) {
+  var b = findIn(state.bills, id);
+  if (!b) { return; }
+  var box = $('billedit-' + id);
+  box.style.display = 'block';
+  box.innerHTML =
+    '<label>Name <input type="text" id="be-name-' + id + '" value="' + esc(b.name) + '" required></label>' +
+    '<label>Betrag (€) <input type="number" id="be-amount-' + id + '" min="0" step="0.01" value="' + b.amount + '" required></label>' +
+    '<label>Fällig am (Tag) <input type="number" id="be-due-' + id + '" min="1" max="31" value="' + (b.dueDay || '') + '" required></label>' +
+    '<div class="form-actions"><button class="btn" id="be-save-' + id + '">Speichern</button>' +
+    '<button class="btn ghost" id="be-cancel-' + id + '">Abbrechen</button></div>';
+  $('be-save-' + id).onclick = function () {
+    var name = $('be-name-' + id).value.trim();
+    var amount = parseFloat($('be-amount-' + id).value);
+    var due = parseInt($('be-due-' + id).value, 10);
+    if (!name || isNaN(amount) || isNaN(due)) { showToast('Bitte Name, Betrag und Fälligkeitstag ausfüllen.'); return; }
+    updateBill(id, { name: name, amount: amount, dueDay: Math.max(1, Math.min(31, due)) });
+  };
+  $('be-cancel-' + id).onclick = function () { box.style.display = 'none'; box.innerHTML = ''; };
+}
+
+function openIncomeEdit(id) {
+  var i = findIn(state.income, id);
+  if (!i) { return; }
+  var box = $('incedit-' + id);
+  box.style.display = 'block';
+  box.innerHTML =
+    '<label>Name <input type="text" id="ie-name-' + id + '" value="' + esc(i.name) + '" required></label>' +
+    '<label>Betrag (€) <input type="number" id="ie-amount-' + id + '" min="0" step="0.01" value="' + i.amount + '" required></label>' +
+    '<label>Wie oft <select id="ie-freq-' + id + '">' +
+    '<option value="monthly"' + (i.frequency === 'monthly' ? ' selected' : '') + '>Monatlich</option>' +
+    '<option value="weekly"' + (i.frequency === 'weekly' ? ' selected' : '') + '>Wöchentlich</option></select></label>' +
+    '<div class="form-actions"><button class="btn" id="ie-save-' + id + '">Speichern</button>' +
+    '<button class="btn ghost" id="ie-cancel-' + id + '">Abbrechen</button></div>';
+  $('ie-save-' + id).onclick = function () {
+    var name = $('ie-name-' + id).value.trim();
+    var amount = parseFloat($('ie-amount-' + id).value);
+    if (!name || isNaN(amount)) { showToast('Bitte Name und Betrag ausfüllen.'); return; }
+    updateIncome(id, { name: name, amount: amount, frequency: $('ie-freq-' + id).value });
+  };
+  $('ie-cancel-' + id).onclick = function () { box.style.display = 'none'; box.innerHTML = ''; };
+}
+
+function openGoalEdit(id) {
+  var g = findIn(state.goals, id);
+  if (!g) { return; }
+  var box = $('goaledit-' + id);
+  box.style.display = 'block';
+  box.innerHTML =
+    '<label>Name <input type="text" id="ge-name-' + id + '" value="' + esc(g.name) + '" required></label>' +
+    '<label>Zielbetrag (€) <input type="number" id="ge-target-' + id + '" min="0" step="0.01" value="' + g.target + '" required></label>' +
+    '<label>Bisher gespart (€) <input type="number" id="ge-saved-' + id + '" min="0" step="0.01" value="' + g.saved + '" required></label>' +
+    '<label>Jeden Monat zurücklegen (€) <input type="number" id="ge-monthly-' + id + '" min="0" step="0.01" value="' + (g.monthly || 0) + '" required></label>' +
+    '<div class="form-actions"><button class="btn" id="ge-save-' + id + '">Speichern</button>' +
+    '<button class="btn ghost" id="ge-cancel-' + id + '">Abbrechen</button></div>';
+  $('ge-save-' + id).onclick = function () {
+    var name = $('ge-name-' + id).value.trim();
+    var target = parseFloat($('ge-target-' + id).value);
+    var saved = parseFloat($('ge-saved-' + id).value);
+    var monthly = parseFloat($('ge-monthly-' + id).value);
+    if (!name || isNaN(target) || isNaN(saved) || isNaN(monthly)) { showToast('Bitte alle Felder ausfüllen.'); return; }
+    updateGoal(id, { name: name, target: target, saved: saved, monthly: monthly });
+  };
+  $('ge-cancel-' + id).onclick = function () { box.style.display = 'none'; box.innerHTML = ''; };
+}
+
+function openEnvelopeEdit(id) {
+  var e = findIn(state.envelopes, id);
+  if (!e) { return; }
+  var box = $('envedit-' + id);
+  box.style.display = 'block';
+  box.innerHTML =
+    '<label>Name <input type="text" id="ee-name-' + id + '" value="' + esc(e.name) + '" required></label>' +
+    '<label>Monatliches Budget (€) <input type="number" id="ee-budget-' + id + '" min="0" step="0.01" value="' + e.budget + '" required></label>' +
+    '<div class="form-actions"><button class="btn" id="ee-save-' + id + '">Speichern</button>' +
+    '<button class="btn ghost" id="ee-cancel-' + id + '">Abbrechen</button></div>';
+  $('ee-save-' + id).onclick = function () {
+    var name = $('ee-name-' + id).value.trim();
+    var budget = parseFloat($('ee-budget-' + id).value);
+    if (!name || isNaN(budget)) { showToast('Bitte Name und Budget ausfüllen.'); return; }
+    updateEnvelope(id, { name: name, budget: budget });
+  };
+  $('ee-cancel-' + id).onclick = function () { box.style.display = 'none'; box.innerHTML = ''; };
+}
+
+// --- Wire up ---------------------------------------------------------------
+
+document.addEventListener('DOMContentLoaded', function () {
+  state = loadState();
+  renderAll();
+
+  var startScreen = (window.location.hash || '#today').replace('#', '');
+  showScreen(SCREEN_TITLES[startScreen] ? startScreen : 'today');
+  window.addEventListener('hashchange', function () {
+    var name = window.location.hash.replace('#', '');
+    if (SCREEN_TITLES[name]) { showScreen(name); }
+  });
+
+  // Default target date = 6 months from now.
+  var td = new Date();
+  td.setMonth(td.getMonth() + 6);
+  $('td-month').value = String(td.getMonth());
+  $('td-year').value = String(td.getFullYear());
+
+  document.querySelectorAll('.nav-btn').forEach(function (b) {
+    b.addEventListener('click', function () { showScreen(b.getAttribute('data-screen')); });
+  });
+  $('history-link').addEventListener('click', function (e) {
+    e.preventDefault();
+    showScreen('payments');
+  });
+
+  $('add-debt-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var name = $('f-name').value.trim();
+    var balance = parseFloat($('f-balance').value);
+    var apr = parseFloat($('f-apr').value);
+    var payment = parseFloat($('f-payment').value);
+    if (!name || isNaN(balance) || isNaN(apr) || isNaN(payment)) {
+      showToast('Bitte Name, Betrag, Zinssatz und Rate ausfüllen.');
+      return;
+    }
+    var dueRaw = $('f-due').value;
+    addDebt({
+      name: name, type: $('f-type').value, balance: balance, apr: apr,
+      payment: payment, dueDay: dueRaw === '' ? null : Math.max(1, Math.min(31, parseInt(dueRaw, 10)))
+    });
+    $('add-debt-form').reset();
+  });
+
+  $('plan-snow').addEventListener('click', function () { setStrategy('snowball'); });
+  $('plan-aval').addEventListener('click', function () { setStrategy('avalanche'); });
+
+  $('extra-minus').addEventListener('click', function () { setExtra(state.extra - 10); });
+  $('extra-plus').addEventListener('click', function () { setExtra(state.extra + 10); });
+  $('extra-input').addEventListener('change', function () { setExtra($('extra-input').value); });
+
+  $('undo-btn').addEventListener('click', doUndo);
+  function confirmFresh() {
+    if (state.debts.length === 0 && state.history.length === 0 && state.bills.length === 0 &&
+        state.income.length === 0 && state.goals.length === 0 && state.envelopes.length === 0) {
+      showToast('Nichts zu löschen — es ist schon neu.');
+      return;
+    }
+    startFresh();
+  }
+  $('fresh-btn').addEventListener('click', confirmFresh);
+  $('fresh-btn-2').addEventListener('click', confirmFresh);
+  $('s-fresh').addEventListener('click', confirmFresh);
+  $('s-restore-sample').addEventListener('click', restoreSample);
+
+  $('pay-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var debtId = $('pay-debt').value;
+    var amount = parseFloat($('pay-amount').value);
+    var date = $('pay-date').value;
+    if (!debtId || isNaN(amount) || amount <= 0 || !date) {
+      showToast('Bitte eine Schuld, einen Betrag und ein Datum auswählen.');
+      return;
+    }
+    recordPayment(debtId, amount, date, $('pay-note').value.trim());
+    $('pay-amount').value = '';
+    $('pay-note').value = '';
+  });
+
+  $('add-bill-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var name = $('bf-name').value.trim();
+    var amount = parseFloat($('bf-amount').value);
+    var due = parseInt($('bf-due').value, 10);
+    if (!name || isNaN(amount) || isNaN(due)) { showToast('Bitte Name, Betrag und Fälligkeitstag ausfüllen.'); return; }
+    addBill({ name: name, amount: amount, dueDay: Math.max(1, Math.min(31, due)) });
+    $('add-bill-form').reset();
+  });
+
+  $('add-income-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var name = $('if-name').value.trim();
+    var amount = parseFloat($('if-amount').value);
+    if (!name || isNaN(amount)) { showToast('Bitte Name und Betrag ausfüllen.'); return; }
+    addIncome({ name: name, amount: amount, frequency: $('if-freq').value });
+    $('add-income-form').reset();
+  });
+
+  $('add-goal-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var name = $('gf-name').value.trim();
+    var target = parseFloat($('gf-target').value);
+    var saved = parseFloat($('gf-saved').value) || 0;
+    var monthly = parseFloat($('gf-monthly').value) || 0;
+    if (!name || isNaN(target)) { showToast('Bitte Name und Zielbetrag ausfüllen.'); return; }
+    addGoal({ name: name, target: target, saved: saved, monthly: monthly });
+    $('add-goal-form').reset();
+  });
+
+  $('add-envelope-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var name = $('ef-name').value.trim();
+    var budget = parseFloat($('ef-budget').value);
+    if (!name || isNaN(budget)) { showToast('Bitte Name und Budget ausfüllen.'); return; }
+    addEnvelope({ name: name, budget: budget });
+    $('add-envelope-form').reset();
+  });
+
+  // Tools
+  $('oo-run').addEventListener('click', runOneOff);
+  $('td-run').addEventListener('click', runTargetDate);
+  $('sk-run').addEventListener('click', runSkipMonth);
+  $('bt-run').addEventListener('click', runBalanceTransfer);
+
+  // Settings
+  $('s-currency').addEventListener('change', function () {
+    snapshot();
+    state.currency = $('s-currency').value;
+    saveState();
+    renderAll();
+    showUndoToast('Währung aktualisiert.');
+  });
+  $('s-extra').addEventListener('change', function () { setExtra($('s-extra').value); });
+  $('s-strategy').addEventListener('change', function () { setStrategy($('s-strategy').value); });
+  $('s-export-backup').addEventListener('click', exportBackup);
+  $('s-import-file').addEventListener('change', function (e) {
+    if (e.target.files && e.target.files[0]) { importBackup(e.target.files[0]); }
+    e.target.value = '';
+  });
+  $('s-export-schedule').addEventListener('click', exportScheduleCSV);
+  $('s-export-history').addEventListener('click', exportHistoryCSV);
+
+  // Delegated clicks for Edit / Remove / toggles on every list.
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.hasAttribute) { return; }
+    if (t.hasAttribute('data-edit')) { openDebtEdit(t.getAttribute('data-edit')); }
+    if (t.hasAttribute('data-remove')) { removeDebt(t.getAttribute('data-remove')); }
+    if (t.hasAttribute('data-hist-edit')) { openHistoryEdit(t.getAttribute('data-hist-edit')); }
+    if (t.hasAttribute('data-hist-remove')) { removeHistory(t.getAttribute('data-hist-remove')); }
+    if (t.hasAttribute('data-bill-paid')) { toggleBillPaid(t.getAttribute('data-bill-paid')); }
+    if (t.hasAttribute('data-bill-edit')) { openBillEdit(t.getAttribute('data-bill-edit')); }
+    if (t.hasAttribute('data-bill-remove')) { removeBill(t.getAttribute('data-bill-remove')); }
+    if (t.hasAttribute('data-inc-edit')) { openIncomeEdit(t.getAttribute('data-inc-edit')); }
+    if (t.hasAttribute('data-inc-remove')) { removeIncome(t.getAttribute('data-inc-remove')); }
+    if (t.hasAttribute('data-goal-add')) {
+      var gid = t.getAttribute('data-goal-add');
+      var gamt = parseFloat($('ga-amount-' + gid).value);
+      if (isNaN(gamt) || gamt <= 0) { showToast('Gib einen Betrag ein, den du zum Sparziel hinzufügen möchtest.'); return; }
+      addToGoal(gid, gamt);
+    }
+    if (t.hasAttribute('data-goal-edit')) { openGoalEdit(t.getAttribute('data-goal-edit')); }
+    if (t.hasAttribute('data-goal-remove')) { removeGoal(t.getAttribute('data-goal-remove')); }
+    if (t.hasAttribute('data-env-spend')) {
+      var eid = t.getAttribute('data-env-spend');
+      var eamt = parseFloat($('es-amount-' + eid).value);
+      if (isNaN(eamt) || eamt <= 0) { showToast('Gib einen Betrag ein, den du ausgegeben hast.'); return; }
+      logEnvelopeSpending(eid, eamt);
+    }
+    if (t.hasAttribute('data-env-reset')) { resetEnvelope(t.getAttribute('data-env-reset')); }
+    if (t.hasAttribute('data-env-edit')) { openEnvelopeEdit(t.getAttribute('data-env-edit')); }
+    if (t.hasAttribute('data-env-remove')) { removeEnvelope(t.getAttribute('data-env-remove')); }
+  });
+});
+
+</script>
+<script>
+// PWA: register service worker for install + offline use (relative path, same folder).
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function () { /* app still works online */ });
+  });
+}
+</script>
+</body>
+</html>
