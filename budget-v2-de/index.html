@@ -2084,7 +2084,7 @@ function renderEnvelopes() {
     card.innerHTML =
       '<div class="debt-head"><div><div class="debt-name">' + esc(e.name) + '</div>' +
       '<span class="badge' + (left < 0 ? ' gold' : '') + '">' + (left < 0 ? money(-left) + ' über dem Budget' : money(left) + ' übrig') + '</span></div>' +
-      '<div class="debt-balance">' + money(sp) + '<span class="muted" style="font-size:0.9rem"> of ' + money(b) + '</span></div></div>' +
+      '<div class="debt-balance">' + money(sp) + '<span class="muted" style="font-size:0.9rem"> von ' + money(b) + '</span></div></div>' +
       '<div class="progress"><div class="progress-fill' + (left < 0 ? ' gold' : '') + '" style="width:' + pct + '%"></div></div>' +
       '<div class="debt-actions">' +
       '<input type="number" id="es-amount-' + e.id + '" min="0.01" step="0.01" placeholder="Ausgegeben €…" style="max-width:150px">' +
