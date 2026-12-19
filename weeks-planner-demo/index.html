@@ -37,6 +37,55 @@ textarea:focus,input:focus{outline:2px solid rgba(201,162,75,.65);border-color:#
 .dot:hover{border-color:#c9a24b;transform:translateY(-1px)}
 .dot.on{background:radial-gradient(circle at 32% 28%,#e8cd8c,#c9a24b 70%);color:#0b1226;border-color:#a8823a;box-shadow:0 5px 14px rgba(201,162,75,.55)}
 #demo{background:linear-gradient(90deg,#0b1226,#1a2447,#0b1226);color:#e8cd8c;padding:11px 16px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:12px;text-align:center;display:none;border-bottom:1px solid #c9a24b}
+
+/* ===== Desktop layout ===== */
+@media(min-width:700px) and (max-width:1023px){
+ main{max-width:1200px;padding:36px 32px 56px}
+ .week-grid{grid-template-columns:repeat(4,1fr)}
+ .templates-grid{grid-template-columns:repeat(3,1fr)}
+ .habit-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+ .habit-grid .card{margin-bottom:0}
+ .day{min-height:92px}
+}
+@media(min-width:1024px){
+ body{display:grid;grid-template-columns:308px minmax(0,1fr);grid-template-rows:auto auto 1fr;min-height:100vh}
+ #demo{grid-column:1/-1;grid-row:1}
+ header{grid-column:1;grid-row:2;text-align:left;padding:52px 36px 34px;box-shadow:none}
+ header:before{inset:14px}
+ header:after{display:none}
+ .eyebrow{font-size:10px;line-height:1.7;letter-spacing:.26em;white-space:nowrap}
+ h1{font-size:46px;line-height:1.08}
+ .tag{margin:16px 0 0;font-size:14.5px;max-width:240px}
+ .rule{margin:24px 0 0}
+ .rule:after{left:0;transform:none;padding:0 8px 0 0}
+ nav{grid-column:1;grid-row:3;flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;align-items:stretch;gap:10px;padding:26px 28px 40px;background:linear-gradient(180deg,#161820,#0b1226);position:static;box-shadow:none;border-bottom:none;border-right:1px solid rgba(201,162,75,.35)}
+ nav button{text-align:left;padding:15px 20px;border-radius:12px;font-size:13px}
+ nav:after{content:"Offline \00B7 Undated \00B7 Yours forever";margin-top:auto;padding-top:28px;color:#9c8f68;font-size:11px;letter-spacing:.18em;text-transform:uppercase;text-align:left;line-height:1.8}
+ main{grid-column:2;grid-row:2/4;width:100%;max-width:none;margin:0;padding:48px 44px 64px}
+ h2{text-align:left;font-size:40px;margin-bottom:28px}
+ h2:after{margin:14px 0 0}
+ .week-grid{grid-template-columns:repeat(4,1fr);gap:16px}
+ .week-grid .card{display:flex;flex-direction:column;min-height:min(440px,calc(100vh - 250px))}
+ .week-grid textarea{flex:1;min-height:180px}
+ .templates-grid{grid-template-columns:repeat(3,1fr);gap:20px}
+ .templates-grid .card{min-height:220px}
+ .templates-grid textarea{min-height:132px}
+ .habit-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+ .habit-grid .card{margin-bottom:0;padding:22px}
+ .dot{width:40px;height:40px}
+ .month{gap:12px}
+ .day{min-height:108px;padding:14px 10px;text-align:left}
+ .day b{font-size:20px}
+ .day input{margin-top:10px;padding:8px;text-align:left}
+ .notes-card{max-width:980px;padding:26px}
+ .notes-card textarea{min-height:460px!important;font-size:16px}
+}
+@media(min-width:1280px){
+ .week-grid{grid-template-columns:repeat(7,1fr);gap:14px}
+ .week-grid .card{padding:14px 12px}
+ .week-grid .card h3{font-size:16.5px}
+ main{padding:52px 48px 72px}
+}
 @media(max-width:560px){.month{gap:5px}.day{padding:7px 3px;min-height:54px}header{padding:28px 16px 24px}}
 </style></head><body>
 <div id="demo"></div>
@@ -48,13 +97,14 @@ textarea:focus,input:focus{outline:2px solid rgba(201,162,75,.65);border-color:#
 const DEMO=true;let tries=+localStorage.getItem('wp_demo_tries')||20;
 if(DEMO){if(tries>0){tries--;localStorage.setItem('wp_demo_tries',tries)}let d=document.getElementById('demo');d.style.display='block';d.textContent=tries>0?`FREE DEMO — ${tries} of 20 tries left`:'Demo finished — get the full app on Etsy';}
 let S=JSON.parse(localStorage.getItem('weeksPlanner_v1')||'{}');const save=()=>localStorage.setItem('weeksPlanner_v1',JSON.stringify(S));
+const esc=x=>String(x??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 function view(v){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v==v));let a=document.getElementById('app');
-if(v=='week')a.innerHTML='<h2>This Week</h2><div class="grid">'+days.map(d=>`<div class="card"><h3>${d}</h3><textarea data-k="week-${d}" placeholder="Plans...">${S['week-'+d]||''}</textarea></div>`).join('')+'</div>';
-if(v=='month'){let now=new Date(),y=now.getFullYear(),m=now.getMonth(),n=new Date(y,m+1,0).getDate();a.innerHTML=`<h2>${now.toLocaleString('en',{month:'long',year:'numeric'})}</h2><div class="month">`+Array.from({length:n},(_,i)=>`<div class="day"><b>${i+1}</b><input data-k="m-${i+1}" value="${S['m-'+(i+1)]||''}" placeholder="•"></div>`).join('')+'</div>'}
-if(v=='habits')a.innerHTML='<h2>Habit Tracker</h2>'+['Water','Exercise','Read','Sleep early'].map(h=>`<div class="card"><h3>${h}</h3><div class="habit">`+Array.from({length:31},(_,i)=>`<span class="dot ${S[h+i]?'on':''}" data-h="${h+i}">${i+1}</span>`).join('')+'</div></div>').join('');
-if(v=='notes')a.innerHTML='<h2>Notes</h2><div class="card"><textarea data-k="notes" style="min-height:300px" placeholder="Brain dump...">'+(S.notes||'')+'</textarea></div>';
-if(v=='templates')a.innerHTML='<h2>Templates</h2><div class="grid">'+['Goals','Meal Plan','Budget','Travel','Reading Log','Gratitude'].map(t=>`<div class="card"><h3>${t}</h3><textarea data-k="t-${t}">${S['t-'+t]||''}</textarea></div>`).join('')+'</div>';
+if(v=='week')a.innerHTML='<h2>This Week</h2><div class="grid week-grid">'+days.map(d=>`<div class="card"><h3>${d}</h3><textarea data-k="week-${d}" placeholder="Plans...">${esc(S['week-'+d])}</textarea></div>`).join('')+'</div>';
+if(v=='month'){let now=new Date(),y=now.getFullYear(),m=now.getMonth(),n=new Date(y,m+1,0).getDate();a.innerHTML=`<h2>${now.toLocaleString('en',{month:'long',year:'numeric'})}</h2><div class="month">`+Array.from({length:n},(_,i)=>`<div class="day"><b>${i+1}</b><input data-k="m-${i+1}" value="${esc(S['m-'+(i+1)])}" placeholder="•"></div>`).join('')+'</div>'}
+if(v=='habits')a.innerHTML='<h2>Habit Tracker</h2><div class="habit-grid">'+['Water','Exercise','Read','Sleep early'].map(h=>`<div class="card"><h3>${h}</h3><div class="habit">`+Array.from({length:31},(_,i)=>`<span class="dot ${S[h+i]?'on':''}" data-h="${h+i}">${i+1}</span>`).join('')+'</div></div>').join('')+'</div>';
+if(v=='notes')a.innerHTML='<h2>Notes</h2><div class="card notes-card"><textarea data-k="notes" style="min-height:300px" placeholder="Brain dump...">'+esc(S.notes)+'</textarea></div>';
+if(v=='templates')a.innerHTML='<h2>Templates</h2><div class="grid templates-grid">'+['Goals','Meal Plan','Budget','Travel','Reading Log','Gratitude'].map(t=>`<div class="card"><h3>${t}</h3><textarea data-k="t-${t}">${esc(S['t-'+t])}</textarea></div>`).join('')+'</div>';
 a.querySelectorAll('[data-k]').forEach(e=>e.oninput=()=>{S[e.dataset.k]=e.value;save()});
 a.querySelectorAll('.dot').forEach(e=>e.onclick=()=>{S[e.dataset.h]=!S[e.dataset.h];save();e.classList.toggle('on')});}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>view(b.dataset.v));view('week');
