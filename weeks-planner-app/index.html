@@ -1,0 +1,32 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Weeks Planner</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0f766e">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#fff8ec;color:#173f3a}
+header{background:linear-gradient(135deg,#0f766e,#f97316);color:#fff;padding:18px}h1{margin:0;font-size:26px}
+nav{display:flex;gap:8px;flex-wrap:wrap;padding:12px;background:#fff;position:sticky;top:0}button{border:0;border-radius:999px;padding:10px 16px;background:#ccfbf1;font-weight:700;cursor:pointer}button.on{background:#0f766e;color:#fff}
+main{padding:16px;max-width:1000px;margin:auto}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.card{background:#fff;border-radius:18px;padding:14px;box-shadow:0 4px 18px #0001;min-height:130px}.card h3{margin:0 0 8px;color:#0f766e}
+textarea,input{width:100%;border:1px solid #ddd;border-radius:10px;padding:9px;font:inherit}textarea{min-height:70px}
+.month{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.day{background:#fff;border-radius:10px;padding:10px;min-height:54px;text-align:center}
+.habit{display:flex;gap:6px;flex-wrap:wrap}.dot{width:34px;height:34px;border-radius:50%;background:#e5e7eb;display:grid;place-items:center;cursor:pointer}.dot.on{background:#f97316;color:#fff}
+#demo{background:#fef3c7;padding:10px 16px;font-weight:700;display:none}
+</style></head><body>
+<div id="demo"></div><header><h1>Weeks Planner</h1><p>Your week, calm and colorful — works offline</p></header>
+<nav><button data-v="week" class="on">Week</button><button data-v="month">Month</button><button data-v="habits">Habits</button><button data-v="notes">Notes</button><button data-v="templates">Templates</button></nav>
+<main id="app"></main>
+<script>
+const DEMO=false;let tries=+localStorage.getItem('wp_demo_tries')||20;
+if(DEMO){if(tries>0){tries--;localStorage.setItem('wp_demo_tries',tries)}let d=document.getElementById('demo');d.style.display='block';d.textContent=tries>0?`FREE DEMO — ${tries} of 20 tries left`:'Demo finished — get the full app on Etsy';}
+let S=JSON.parse(localStorage.getItem('weeksPlanner_v1')||'{}');const save=()=>localStorage.setItem('weeksPlanner_v1',JSON.stringify(S));
+const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+function view(v){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v==v));let a=document.getElementById('app');
+if(v=='week')a.innerHTML='<h2>This Week</h2><div class="grid">'+days.map(d=>`<div class="card"><h3>${d}</h3><textarea data-k="week-${d}" placeholder="Plans...">${S['week-'+d]||''}</textarea></div>`).join('')+'</div>';
+if(v=='month'){let now=new Date(),y=now.getFullYear(),m=now.getMonth(),n=new Date(y,m+1,0).getDate();a.innerHTML=`<h2>${now.toLocaleString('en',{month:'long',year:'numeric'})}</h2><div class="month">`+Array.from({length:n},(_,i)=>`<div class="day"><b>${i+1}</b><input data-k="m-${i+1}" value="${S['m-'+(i+1)]||''}" placeholder="•"></div>`).join('')+'</div>'}
+if(v=='habits')a.innerHTML='<h2>Habit Tracker</h2>'+['Water','Exercise','Read','Sleep early'].map(h=>`<div class="card"><h3>${h}</h3><div class="habit">`+Array.from({length:31},(_,i)=>`<span class="dot ${S[h+i]?'on':''}" data-h="${h+i}">${i+1}</span>`).join('')+'</div></div>').join('');
+if(v=='notes')a.innerHTML='<h2>Notes</h2><div class="card"><textarea data-k="notes" style="min-height:300px" placeholder="Brain dump...">'+(S.notes||'')+'</textarea></div>';
+if(v=='templates')a.innerHTML='<h2>Templates</h2><div class="grid">'+['Goals','Meal Plan','Budget','Travel','Reading Log','Gratitude'].map(t=>`<div class="card"><h3>${t}</h3><textarea data-k="t-${t}">${S['t-'+t]||''}</textarea></div>`).join('')+'</div>';
+a.querySelectorAll('[data-k]').forEach(e=>e.oninput=()=>{S[e.dataset.k]=e.value;save()});
+a.querySelectorAll('.dot').forEach(e=>e.onclick=()=>{S[e.dataset.h]=!S[e.dataset.h];save();e.classList.toggle('on')});}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>view(b.dataset.v));view('week');
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
